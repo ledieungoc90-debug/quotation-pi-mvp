@@ -41,7 +41,7 @@ export function ProductPicker({ products, onSelect }: { products: ProductOption[
 
   return (
     <div className="product-picker-wrap">
-      <button ref={triggerRef} type="button" onClick={() => setOpen(true)}>选择产品</button>
+      <button ref={triggerRef} type="button" onClick={() => setOpen(true)}>从产品库选择</button>
       {open ? (
         <div className="product-picker-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
           <div ref={dialogRef} className="product-picker-panel" role="dialog" aria-modal="true" aria-labelledby="product-picker-title" onKeyDown={containFocus}>

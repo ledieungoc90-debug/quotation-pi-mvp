@@ -13,7 +13,7 @@ export function WorkspaceShell({ children, companyBundles, currentCompanyId }: {
         <CompanySwitcher companies={companyBundles.map(({ company }) => ({ id: company.id, label: company.internal_name }))} currentCompanyId={currentCompanyId} />
       </aside>
       <div className="workspace-content">
-        <header className="workspace-header"><div><p>快速制单工作区</p><h1>首页工作台</h1></div><div className="workspace-header-actions"><div className="mobile-company-switcher"><CompanySwitcher companies={companyBundles.map(({ company }) => ({ id: company.id, label: company.internal_name }))} currentCompanyId={currentCompanyId} /></div><span className="draft-status">草稿</span></div></header>
+        <header className="workspace-header"><div><p>快速制单工作区</p><h1>创建新的 PI</h1></div><div className="workspace-header-actions"><div className="mobile-company-switcher"><CompanySwitcher companies={companyBundles.map(({ company }) => ({ id: company.id, label: company.internal_name }))} currentCompanyId={currentCompanyId} /></div><span className="draft-status">草稿</span></div></header>
         <main className="workspace-main">{children}</main>
       </div>
     </div>

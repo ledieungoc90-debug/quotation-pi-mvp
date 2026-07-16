@@ -86,7 +86,7 @@ test("product picker is an accessible dismissible dialog", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("客户公司").fill("Keyboard Buyer");
   await page.getByLabel("地址", { exact: true }).fill("Keyboard Street");
-  const trigger = page.getByRole("button", { name: "选择产品" });
+  const trigger = page.getByRole("button", { name: "从产品库选择" });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "选择产品" });
   await expect(dialog).toBeVisible();
@@ -121,7 +121,7 @@ test("product picker is an accessible dismissible dialog", async ({ page }) => {
 test("selected product and long content stay within the mobile viewport", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto("/");
-  await page.getByRole("button", { name: "选择产品" }).click();
+  await page.getByRole("button", { name: "从产品库选择" }).click();
   await page.getByPlaceholder("搜索产品代码或名称").fill("A-001");
   await page.getByRole("button", { name: /A-001/ }).click();
   await page.getByLabel("产品名称").fill("Very long product description ".repeat(12));

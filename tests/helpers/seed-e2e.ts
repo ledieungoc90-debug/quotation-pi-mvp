@@ -1,8 +1,36 @@
-import{saveCompany}from"@/modules/settings/service";import{listProducts,saveProduct}from"@/modules/products/service";import{getCompanyPresetBundle,listCompanyProfiles,saveCompanyBank,saveCompanyPayment,saveCompanyProfile,setCompanyDefaults,setDefaultCompany,setLastUsedCompany}from"@/modules/settings/company-service";import{createPrivateStorage}from"@/lib/storage";
-async function seed(){
-saveCompany({company:"E2E Trading Co., Ltd.",address:"Guangzhou, China",phone:"+86 20 1234"});try{saveProduct({code:"E2E-001",nameEn:"Test Organizer",unit:"PCS"});}catch{}
-const imageKey="products/e2e-a-001.png";await createPrivateStorage("./data/files").put(imageKey,Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=","base64"));const existingA=listProducts("A-001",true)[0]as any;saveProduct({code:"A-001",nameEn:"Baseball Cap A-001",category:"Baseball Cap",unit:"PCS",imageKey,referencePriceMinor:null,source:"e2e",active:true},existingA?.id);
-function seedCompany(internalName:string,company:string){let row=listCompanyProfiles(true).find(item=>item.internal_name===internalName);const id=row?.id??saveCompanyProfile({internalName,company,address:`${internalName} Address`,contact:"E2E Contact",phone:"+86 20 1234",email:"e2e@example.com"});let bundle=getCompanyPresetBundle(id);const payment=bundle.payments[0]?.id??saveCompanyPayment(id,{label:`${internalName} T/T`,body:`${internalName} payment terms`});const bank=bundle.banks[0]?.id??saveCompanyBank(id,{label:`${internalName} USD`,accountName:company,accountNumber:`${internalName}-001`,swift:"E2ETEST",bankName:`${internalName} Bank`});setCompanyDefaults(id,{paymentId:payment,bankId:bank});return id}
-const alpha=seedCompany("Seller Alpha","Seller Alpha Ltd.");seedCompany("Seller Beta","Seller Beta Ltd.");setDefaultCompany(alpha);setLastUsedCompany(alpha);
+import { createPrivateStorage } from "@/lib/storage";
+import { sqlite } from "@/db/client";
+import { listProducts, saveProduct } from "@/modules/products/service";
+import {
+  saveCompanyBank,
+  saveCompanyPayment,
+  saveCompanyProfile,
+  setCompanyDefaults,
+  setDefaultCompany,
+  setLastUsedCompany,
+} from "@/modules/settings/company-service";
+import { ensureWorkspaceCompanies } from "@/modules/settings/workspace-companies";
+
+async function seed() {
+  const imageKey = "products/e2e-hat.png";
+  await createPrivateStorage("./data/files").put(imageKey, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64"));
+  for (const [code, name] of [["A-001", "Baseball Cap A-001"], ["C-016", "Baseball Cap C-016"], ["E2E-001", "Test Organizer"]] as const) {
+    const existing = (listProducts(code, true) as any[]).find((product) => product.code === code);
+    saveProduct({ code, nameEn:name, category:code === "E2E-001" ? "Organizer" : "Baseball Cap", unit:"PCS", imageKey:code === "E2E-001" ? undefined : imageKey, referencePriceMinor:null, source:"e2e", active:true }, existing?.id);
+  }
+
+  const { viwanId, panvetorId } = ensureWorkspaceCompanies();
+  saveCompanyProfile({ internalName:"维万", company:"Viwan Trading Co., Ltd.", address:"Guangzhou, China", contact:"E2E Contact", phone:"+86 20 1234", email:"e2e@example.com" }, viwanId);
+  sqlite.prepare("DELETE FROM payment_terms WHERE company_id=?").run(viwanId);
+  sqlite.prepare("DELETE FROM bank_accounts WHERE company_id=?").run(viwanId);
+  const paymentId = saveCompanyPayment(viwanId, { label:"维万 T/T", body:"T/T, 30% in advance and 70% before shipment." });
+  const bankId = saveCompanyBank(viwanId, { label:"维万 USD", accountName:"Viwan Trading Co., Ltd.", accountNumber:"VIWAN-001", swift:"VIWANCN", bankName:"Viwan Bank" });
+  setCompanyDefaults(viwanId, { paymentId, bankId });
+  sqlite.prepare("DELETE FROM payment_terms WHERE company_id=?").run(panvetorId);
+  sqlite.prepare("DELETE FROM bank_accounts WHERE company_id=?").run(panvetorId);
+  setCompanyDefaults(panvetorId, { paymentId:null, bankId:null });
+  setDefaultCompany(viwanId);
+  setLastUsedCompany(viwanId);
 }
-seed().catch((error)=>{console.error(error);process.exitCode=1;});
+
+seed().catch((error) => { console.error(error); process.exitCode = 1; });

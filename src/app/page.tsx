@@ -15,6 +15,7 @@ export default function Home() {
   return (
     <WorkspaceShell companyBundles={companyBundles} currentCompanyId={currentCompanyId}>
       <DocumentEditor
+        key={currentCompanyId}
         products={listProducts() as any}
         settings={getSettings() as any}
         companyBundles={companyBundles}
