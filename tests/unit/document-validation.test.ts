@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { validateForExport } from "@/modules/documents/validation";
+import { validateForExport, validatePresetLinkage } from "@/modules/documents/validation";
 import type { DocumentSnapshot } from "@/modules/documents/types";
 
 const base: DocumentSnapshot = {
@@ -20,4 +20,11 @@ it("accepts a complete PI and conditionally requires bank details", () => {
 it("rejects product images in PI snapshots", () => {
   const snapshot = { ...base, lines: [{ ...base.lines[0], productImageKey: "x.png" }] };
   expect(validateForExport(snapshot).map((x) => x.field)).toContain("lines.0.productImageKey");
+});
+
+it("rejects payment and bank presets from another company", () => {
+  const snapshot={...base,sourceCompanyId:"alpha",sourcePaymentId:"beta-payment",sourceBankId:"beta-bank",showBank:true,bank:{accountName:"Beta",accountNumber:"1",swift:"B",bankName:"Beta Bank"}};
+  const issues=validatePresetLinkage(snapshot,{company:{id:"alpha"},payments:[{id:"alpha-payment"}],banks:[{id:"alpha-bank"}]});
+  expect(issues).toContainEqual({field:"payment",message:"所选付款条款不属于当前公司"});
+  expect(issues).toContainEqual({field:"bank",message:"所选银行账户不属于当前公司"});
 });

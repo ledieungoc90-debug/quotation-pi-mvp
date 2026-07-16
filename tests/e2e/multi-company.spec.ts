@@ -20,3 +20,22 @@ test("creates a company with isolated payment and bank presets", async ({page}) 
   await page.getByRole("button",{name:"添加银行账户"}).click();
   await expect(page.getByRole("listitem").filter({hasText:"Alpha USD"})).toBeVisible();
 });
+
+test("switches bound presets and keeps seller edits document-local", async ({page}) => {
+  await page.goto("/documents/new");
+  await expect(page.getByLabel("开票/报价公司")).toHaveValue(/.+/);
+  await page.getByLabel("开票/报价公司").selectOption({label:"Seller Beta"});
+  await expect(page.getByLabel("公司抬头")).toHaveValue("Seller Beta Ltd.");
+  await expect(page.getByLabel("付款方式")).toContainText("Seller Beta T/T");
+  await expect(page.getByLabel("付款方式")).not.toContainText("Seller Alpha T/T");
+  await page.getByLabel("公司抬头").fill("Seller Beta Ltd. - Temporary");
+  await page.getByLabel("客户公司").fill("Override Buyer");
+  await page.getByLabel("地址",{exact:true}).fill("London");
+  await page.getByRole("button",{name:/＋ E2E-001/}).click();
+  await page.getByLabel("单价",{exact:true}).fill("10");
+  await page.getByRole("button",{name:"保存草稿"}).click();
+  await expect(page.getByText("Seller Beta Ltd. - Temporary")).toBeVisible();
+  await page.goto("/settings/companies");
+  await page.getByRole("link",{name:/Seller Beta · Seller Beta Ltd\./}).click();
+  await expect(page.getByLabel("公司抬头")).toHaveValue("Seller Beta Ltd.");
+});
