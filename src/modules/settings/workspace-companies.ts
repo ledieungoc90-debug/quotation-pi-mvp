@@ -7,7 +7,6 @@ import {
   runCompanyProfileTransaction,
   saveIncompleteCompanyProfile,
   setLastUsedCompany,
-  setCompanyActive,
   setDefaultCompany,
   type CompanyProfileRow,
 } from "./company-service";
@@ -25,12 +24,7 @@ export function isCompanyComplete(company:CompanyProfileRow){
 export function ensureWorkspaceCompanies(){
   return runCompanyProfileTransaction(()=>{
     const profiles=listCompanyProfiles(true);
-    let viwan=profiles.find((company)=>company.internal_name==="维万"&&company.active)
-      ??profiles.find((company)=>company.internal_name==="维万");
-    if(viwan&&!viwan.active){
-      setCompanyActive(viwan.id,true);
-      viwan=getCompanyProfile(viwan.id)!;
-    }
+    let viwan=profiles.find((company)=>company.internal_name==="维万");
     if(!viwan){
       const candidates=profiles.filter((company)=>company.internal_name!=="Panvetor"&&company.active);
       const legacy=candidates.find((company)=>company.is_default)??candidates[0];
@@ -40,17 +34,12 @@ export function ensureWorkspaceCompanies(){
       viwan=getCompanyProfile(id)!;
     }
     const currentProfiles=listCompanyProfiles(true);
-    let panvetor=currentProfiles.find((company)=>company.internal_name==="Panvetor"&&company.active)
-      ??currentProfiles.find((company)=>company.internal_name==="Panvetor");
-    if(panvetor&&!panvetor.active){
-      setCompanyActive(panvetor.id,true);
-      panvetor=getCompanyProfile(panvetor.id)!;
-    }
+    let panvetor=currentProfiles.find((company)=>company.internal_name==="Panvetor");
     if(!panvetor){
       const id=saveIncompleteCompanyProfile({internalName:"Panvetor",company:"Panvetor"});
       panvetor=getCompanyProfile(id)!;
     }
-    if(!viwan.is_default)setDefaultCompany(viwan.id);
+    if(viwan.active&&!viwan.is_default)setDefaultCompany(viwan.id);
     return{viwanId:viwan.id,panvetorId:panvetor.id};
   });
 }

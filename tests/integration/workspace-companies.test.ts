@@ -70,7 +70,7 @@ it("keeps all products shared between both companies", () => {
   expect(listWorkspaceProducts(viwanId).some((product) => product.id === productId)).toBe(true);
 });
 
-it("restores an inactive Viwan preset before making it the default", () => {
+it("preserves an inactive Viwan preset during repeated bootstrap", () => {
   clearCompanies();
   const viwanId = saveCompanyProfile({ internalName:"维万", company:"Viwan Ltd.", address:"Guangzhou", phone:"100", email:"" });
   setCompanyActive(viwanId, false);
@@ -78,10 +78,10 @@ it("restores an inactive Viwan preset before making it the default", () => {
   const result = ensureWorkspaceCompanies();
 
   expect(result.viwanId).toBe(viwanId);
-  expect(getCompanyProfile(viwanId)).toMatchObject({ active:1, is_default:1 });
+  expect(getCompanyProfile(viwanId)).toMatchObject({ active:0, is_default:1 });
 });
 
-it("restores an inactive Panvetor preset instead of returning an unusable company", () => {
+it("preserves an inactive Panvetor preset during repeated bootstrap", () => {
   clearCompanies();
   saveCompanyProfile({ internalName:"维万", company:"Viwan Ltd.", address:"Guangzhou", phone:"100", email:"" });
   const panvetorId = saveCompanyProfile({ internalName:"Panvetor", company:"Panvetor", address:"Shenzhen", phone:"200", email:"" });
@@ -90,10 +90,10 @@ it("restores an inactive Panvetor preset instead of returning an unusable compan
   const result = ensureWorkspaceCompanies();
 
   expect(result.panvetorId).toBe(panvetorId);
-  expect(getCompanyProfile(panvetorId)?.active).toBe(1);
+  expect(getCompanyProfile(panvetorId)?.active).toBe(0);
 });
 
-it("restores an inactive named preset without renaming the active historical default", () => {
+it("preserves an inactive named preset without renaming the active historical default", () => {
   clearCompanies();
   const historicalId = saveCompanyProfile({ internalName:"Current Default", company:"Current Ltd.", address:"Shanghai", phone:"300", email:"" });
   const inactiveViwanId = saveCompanyProfile({ internalName:"维万", company:"Viwan Ltd.", address:"Guangzhou", phone:"100", email:"" });
@@ -102,8 +102,8 @@ it("restores an inactive named preset without renaming the active historical def
   const result = ensureWorkspaceCompanies();
 
   expect(result.viwanId).toBe(inactiveViwanId);
-  expect(getCompanyProfile(inactiveViwanId)).toMatchObject({ active:1, is_default:1 });
-  expect(getCompanyProfile(historicalId)).toMatchObject({ internal_name:"Current Default", active:1 });
+  expect(getCompanyProfile(inactiveViwanId)).toMatchObject({ active:0, is_default:0 });
+  expect(getCompanyProfile(historicalId)).toMatchObject({ internal_name:"Current Default", active:1, is_default:1 });
 });
 
 it("rolls back all bootstrap writes when setting the default fails", () => {
