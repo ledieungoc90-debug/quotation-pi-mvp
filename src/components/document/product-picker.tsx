@@ -49,7 +49,7 @@ export function ProductPicker({ products, onSelect }: { products: ProductOption[
               <h2 id="product-picker-title">选择产品</h2>
               <button type="button" className="ghost product-picker-close" aria-label="关闭产品选择" onClick={close}>×</button>
             </div>
-            <input autoFocus placeholder="搜索产品代码或名称" value={query} onChange={(event) => setQuery(event.target.value)} />
+            <input autoFocus placeholder="搜索产品代码或名称" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} />
             <div className="product-results">
               {matches.map((product) => (
                 <button type="button" className="product-result" key={product.id} aria-label={`${product.code} ${product.name_en}`} onClick={() => { onSelect(product); close(); }}>

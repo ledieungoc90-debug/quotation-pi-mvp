@@ -84,21 +84,38 @@ test("workspace controls have touch targets and visible keyboard focus", async (
 test("product picker is an accessible dismissible dialog", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto("/");
+  await page.getByLabel("客户公司").fill("Keyboard Buyer");
+  await page.getByLabel("地址", { exact: true }).fill("Keyboard Street");
   const trigger = page.getByRole("button", { name: "选择产品" });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "选择产品" });
   await expect(dialog).toBeVisible();
-  await expect(page.getByPlaceholder("搜索产品代码或名称")).toBeFocused();
+  const search = page.getByPlaceholder("搜索产品代码或名称");
+  await expect(search).toBeFocused();
   await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
-  await page.getByPlaceholder("搜索产品代码或名称").fill("does-not-exist");
+  const urlBeforeEnter = page.url();
+  await search.fill("A-001");
+  expect(await search.evaluate((element) => !element.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })))).toBe(true);
+  await search.press("Enter");
+  await expect(page).toHaveURL(urlBeforeEnter);
+  await expect(dialog).toBeVisible();
+  await search.fill("does-not-exist");
   await expect(dialog.getByText("未找到匹配产品")).toBeVisible();
+  const close = dialog.getByRole("button", { name: "关闭产品选择" });
+  await close.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(search).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
+  await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
   await trigger.click();
   await dialog.getByRole("button", { name: "关闭产品选择" }).click();
   await expect(trigger).toBeFocused();
+  await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
 });
 
 test("selected product and long content stay within the mobile viewport", async ({ page }) => {
