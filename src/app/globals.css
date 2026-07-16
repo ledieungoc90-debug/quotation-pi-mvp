@@ -40,3 +40,5 @@ ul { padding-left:20px; }
 .preview { position:sticky; top:20px; min-height:720px; padding:40px; background:white; border:1px solid #d8dde6; box-shadow:0 8px 28px #17203312; color:#111; }
 .preview h2,.doc-company { text-align:center; }.doc-company{font-size:24px;font-weight:700}.preview table,.panel table{width:100%;border-collapse:collapse;margin:20px 0}.preview th,.preview td,.panel th,.panel td{border:1px solid #333;padding:8px;text-align:center}.total{text-align:right;font-weight:700}.check{display:flex;grid-template-columns:auto 1fr;align-items:center}.check input{width:auto}
 @media(max-width:1000px){.editor{grid-template-columns:1fr}.preview{position:static}.line{grid-template-columns:1fr 1fr}.line span{grid-column:1/-1}}
+.thumb{width:36px;height:36px;object-fit:cover;vertical-align:middle;margin-right:8px;border-radius:5px}.preview-image{width:72px;height:72px;object-fit:contain}.image-placeholder{color:#8a93a4;font-size:11px}
+.inline{display:inline}.small{padding:4px 8px;font-size:12px}

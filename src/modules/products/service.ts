@@ -7,6 +7,8 @@ export function listProducts(query = "", includeInactive = false) {
   const term = `%${query.trim()}%`;
   return sqlite.prepare(`SELECT * FROM products WHERE (? = 1 OR active = 1) AND (code LIKE ? OR name_en LIKE ? OR COALESCE(name_zh,'') LIKE ?) ORDER BY code`).all(includeInactive ? 1 : 0, term, term, term);
 }
+export function getProduct(id:string){migrate();return sqlite.prepare("SELECT * FROM products WHERE id=?").get(id) as any;}
+export function setProductActive(id:string,active:boolean){migrate();sqlite.prepare("UPDATE products SET active=?,updated_at=? WHERE id=?").run(active?1:0,new Date().toISOString(),id);}
 export function saveProduct(input: ProductInput, id?: string) {
   migrate(); const value = productInput.parse(input); const now = new Date().toISOString(); const productId = id ?? randomUUID();
   sqlite.prepare(`INSERT INTO products (id,code,name_en,name_zh,description,unit,image_key,reference_price_minor,reference_currency,active,created_at,updated_at)
