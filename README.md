@@ -24,3 +24,7 @@ npm.cmd run build
 ```
 
 内部部署、备份和恢复见 [部署运行手册](docs/runbooks/internal-deployment.md)。MVP 无账号权限，禁止公开部署。
+
+## 模板与正式验收
+
+当前 Excel/PDF 版式依据已确认的模板截图制作，可用于功能内测。若要完成正式模板适配，请提供可编辑的原始 PI Excel 文件；如有独立报价单模板，也请一并提供。最终验收还需正式公司资料、Logo、脱敏产品样例和历史单据样例，详见 [验收记录](docs/acceptance/quotation-pi-mvp.md)。
