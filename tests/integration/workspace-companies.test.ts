@@ -8,6 +8,7 @@ const {
   getPreferredCompany,
   listCompanyProfiles,
   saveCompanyProfile,
+  setCompanyActive,
 } = await import("@/modules/settings/company-service");
 const { saveProduct } = await import("@/modules/products/service");
 const {
@@ -17,6 +18,10 @@ const {
 } = await import("@/modules/settings/workspace-companies");
 
 afterAll(() => sqlite.close());
+
+function clearCompanies() {
+  sqlite.exec("DELETE FROM payment_terms; DELETE FROM bank_accounts; DELETE FROM app_preferences; DELETE FROM company_profiles;");
+}
 
 it("creates Viwan and Panvetor exactly once without inventing complete profile data", () => {
   const first = ensureWorkspaceCompanies();
@@ -63,4 +68,52 @@ it("keeps all products shared between both companies", () => {
 
   expect(listWorkspaceProducts(viwanId).map((product) => product.code)).toEqual(listWorkspaceProducts(panvetorId).map((product) => product.code));
   expect(listWorkspaceProducts(viwanId).some((product) => product.id === productId)).toBe(true);
+});
+
+it("restores an inactive Viwan preset before making it the default", () => {
+  clearCompanies();
+  const viwanId = saveCompanyProfile({ internalName:"维万", company:"Viwan Ltd.", address:"Guangzhou", phone:"100", email:"" });
+  setCompanyActive(viwanId, false);
+
+  const result = ensureWorkspaceCompanies();
+
+  expect(result.viwanId).toBe(viwanId);
+  expect(getCompanyProfile(viwanId)).toMatchObject({ active:1, is_default:1 });
+});
+
+it("restores an inactive Panvetor preset instead of returning an unusable company", () => {
+  clearCompanies();
+  saveCompanyProfile({ internalName:"维万", company:"Viwan Ltd.", address:"Guangzhou", phone:"100", email:"" });
+  const panvetorId = saveCompanyProfile({ internalName:"Panvetor", company:"Panvetor", address:"Shenzhen", phone:"200", email:"" });
+  setCompanyActive(panvetorId, false);
+
+  const result = ensureWorkspaceCompanies();
+
+  expect(result.panvetorId).toBe(panvetorId);
+  expect(getCompanyProfile(panvetorId)?.active).toBe(1);
+});
+
+it("restores an inactive named preset without renaming the active historical default", () => {
+  clearCompanies();
+  const historicalId = saveCompanyProfile({ internalName:"Current Default", company:"Current Ltd.", address:"Shanghai", phone:"300", email:"" });
+  const inactiveViwanId = saveCompanyProfile({ internalName:"维万", company:"Viwan Ltd.", address:"Guangzhou", phone:"100", email:"" });
+  setCompanyActive(inactiveViwanId, false);
+
+  const result = ensureWorkspaceCompanies();
+
+  expect(result.viwanId).toBe(inactiveViwanId);
+  expect(getCompanyProfile(inactiveViwanId)).toMatchObject({ active:1, is_default:1 });
+  expect(getCompanyProfile(historicalId)).toMatchObject({ internal_name:"Current Default", active:1 });
+});
+
+it("rolls back all bootstrap writes when setting the default fails", () => {
+  clearCompanies();
+  saveCompanyProfile({ internalName:"维万", company:"Viwan Ltd.", address:"Guangzhou", phone:"100", email:"" });
+  sqlite.exec(`CREATE TRIGGER reject_workspace_default BEFORE UPDATE OF is_default ON company_profiles
+    WHEN NEW.is_default=1 BEGIN SELECT RAISE(ABORT, 'forced default failure'); END;`);
+
+  expect(() => ensureWorkspaceCompanies()).toThrow("forced default failure");
+  expect(listCompanyProfiles().some((company) => company.internal_name === "Panvetor")).toBe(false);
+
+  sqlite.exec("DROP TRIGGER reject_workspace_default");
 });
