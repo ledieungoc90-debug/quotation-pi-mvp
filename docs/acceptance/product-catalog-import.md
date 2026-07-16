@@ -30,7 +30,7 @@
 
 ## 线上部署与验收（2026-07-16）
 
-- 部署提交：`101ac713f988be696d96d3dec1599af5c4cb08f3`。
+- 最终部署提交：`85269ecb8cb6e956bd82327bfefd8bda4bef538d`（含正式导出的并发版本分配、PENDING/READY 可见性、失败恢复和文档状态 CAS 保护）。
 - 生产地址：`http://8.210.231.118/`；页面标题为“维万AI超级助手”。
 - 部署前数据备份：`/opt/quotation-pi/backups/pre-workspace-20260716224520.tar.gz`，大小 3,117,454 bytes，已验证为非空归档。
 - 仅执行 `quotation-pi-app` 的构建与重建；Caddy、两套 Directus 与两套 PostgreSQL 容器未停止、未重建，验收时仍保持原运行时长。
