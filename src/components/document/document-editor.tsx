@@ -250,7 +250,7 @@ export function DocumentEditor({
   return (
     <form
       action={saveDraftAction}
-      className="editor"
+      className="editor workspace-grid"
       onChange={() => setDirty(true)}
       onSubmit={() => setDirty(false)}
     >

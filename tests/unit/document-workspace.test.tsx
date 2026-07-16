@@ -15,7 +15,7 @@ it("orders the customer-first sections and keeps the customer navigation anchor"
   const headings=screen.getAllByRole("heading",{level:2}).map((heading)=>heading.textContent);
   expect(headings.slice(0,3)).toEqual(["1 客户资料","2 客户需要的产品","付款与运输条款"]);
   expect(screen.getByRole("region",{name:"1 客户资料"}).getAttribute("id")).toBe("customer");
-  expect(screen.getByText("PI 实时预览")).toBeTruthy();
+  expect(screen.getByText("报价单实时预览")).toBeTruthy();
 });
 
 it("updates the live preview while customer data changes", () => {
@@ -26,6 +26,7 @@ it("updates the live preview while customer data changes", () => {
 
 it("allows an incomplete Panvetor draft but disables formal PI generation", () => {
   render(<DocumentEditor products={[]} settings={{}} companyBundles={[panvetor]} customers={[]} initial={{type:"PI"}} />);
+  expect(screen.getByText("PI 实时预览")).toBeTruthy();
   expect(screen.getByText("公司资料待完善")).toBeTruthy();
   expect((screen.getByRole("button",{name:"保存草稿"}) as HTMLButtonElement).disabled).toBe(false);
   expect((screen.getByRole("button",{name:"生成正式 PI"}) as HTMLButtonElement).disabled).toBe(true);
