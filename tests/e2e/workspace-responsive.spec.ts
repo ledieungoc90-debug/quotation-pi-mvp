@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const widths = [375, 768, 1024, 1440] as const;
+const widths = [375, 768, 1024, 1025, 1100, 1280, 1440] as const;
 
 for (const width of widths) {
   test(`workspace has no horizontal overflow at ${width}px`, async ({ page }) => {
@@ -36,9 +36,28 @@ test("mobile shows its header and places preview after the editor", async ({ pag
   const previewBox = await page.locator(".document-sheet").boundingBox();
   expect(editorBox).not.toBeNull();
   expect(previewBox).not.toBeNull();
-  expect(previewBox!.y).toBeGreaterThan(editorBox!.y);
+  expect(previewBox!.y).toBeGreaterThanOrEqual(editorBox!.y + editorBox!.height);
   await expect(page.locator(".document-sheet")).toHaveCSS("position", "static");
 });
+
+for (const width of [768, 1024]) {
+  test(`tablet ${width}px can persistently switch workspace company`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const switcher = page.locator(".workspace-header").getByLabel("当前公司");
+    await expect(switcher).toBeVisible();
+    const panvetorId = await switcher.locator("option", { hasText: "Panvetor" }).getAttribute("value");
+    const selectionSaved = page.waitForResponse((response) => response.request().method() === "POST" && response.url().endsWith("/"));
+    await switcher.selectOption({ label: "Panvetor" });
+    await selectionSaved;
+    await page.reload();
+    await expect(page.getByLabel("开票/报价公司")).toHaveValue(panvetorId!);
+    await page.getByLabel("单据类型").selectOption("PI");
+    await expect(page.getByText("公司资料待完善")).toBeVisible();
+    await page.reload();
+    await expect(page.locator(".workspace-header").getByLabel("当前公司")).toHaveValue(panvetorId!);
+  });
+}
 
 test("workspace controls have touch targets and visible keyboard focus", async ({
   page,
@@ -57,10 +76,48 @@ test("workspace controls have touch targets and visible keyboard focus", async (
   expect(
     await primaryAction.evaluate((element) => {
       const style = getComputedStyle(element);
-      return style.outlineStyle !== "none" || style.boxShadow !== "none";
+      return style.outlineColor !== "rgba(0, 0, 0, 0)" && style.outlineWidth !== "0px";
     }),
   ).toBe(true);
 });
+
+test("product picker is an accessible dismissible dialog", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "选择产品" });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "选择产品" });
+  await expect(dialog).toBeVisible();
+  await expect(page.getByPlaceholder("搜索产品代码或名称")).toBeFocused();
+  await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
+  await page.getByPlaceholder("搜索产品代码或名称").fill("does-not-exist");
+  await expect(dialog.getByText("未找到匹配产品")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await dialog.getByRole("button", { name: "关闭产品选择" }).click();
+  await expect(trigger).toBeFocused();
+});
+
+test("selected product and long content stay within the mobile viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "选择产品" }).click();
+  await page.getByPlaceholder("搜索产品代码或名称").fill("A-001");
+  await page.getByRole("button", { name: /A-001/ }).click();
+  await page.getByLabel("产品名称").fill("Very long product description ".repeat(12));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
+for (const route of ["/documents", "/settings", "/settings/products"]) {
+  test(`legacy route ${route} does not overflow`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 900 });
+    await page.goto(route);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  });
+}
 
 test("workspace honors reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
