@@ -7,5 +7,5 @@ import { DocumentEditor } from "@/components/document/document-editor";
 it("exposes the existing customer panel as the customer navigation target", () => {
   render(<DocumentEditor products={[]} settings={{}} companyBundles={[]} customers={[]} />);
 
-  expect(screen.getByRole("region", { name:"客户信息" }).getAttribute("id")).toBe("customer");
+  expect(screen.getByRole("region", { name:"1 客户资料" }).getAttribute("id")).toBe("customer");
 });
