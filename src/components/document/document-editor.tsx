@@ -8,20 +8,20 @@ import { calculateTotals } from "@/modules/documents/calculation";
 import type { DocumentType } from "@/modules/documents/types";
 
 type Product = { id:string; code:string; name_en:string; description?:string; unit:string; image_key?:string; reference_price_minor?:number; reference_currency?:string };
-type Settings = { company?:any; payments:any[]; banks:any[] };
+type Settings = { company?:any; payments:any[]; banks:any[]; defaults?:{currency:string;tradeTerm:string;validDays:number;delivery:string;notes:string} };
 
 export function DocumentEditor({ products, settings, initial, documentId, customers=[] }:{ products:Product[]; settings:Settings; initial?:any; documentId?:string; customers?:any[] }) {
   const [type,setType]=useState<DocumentType>(initial?.type??"QUOTATION");
   const [buyer,setBuyer]=useState(initial?.buyer??{company:"",address:"",contact:"",email:"",phone:"",country:"",destination:""});
   const [lines,setLines]=useState<any[]>(initial?.lines?.map((line:any)=>({...line,price:formatMoney(line.unitPriceMinor)}))??[]);
   const [fees,setFees]=useState({freight:formatMoney(initial?.freightMinor??0),other:formatMoney(initial?.otherFeesMinor??0),discount:formatMoney(initial?.discountMinor??0)});
-  const [currency,setCurrency]=useState(initial?.currency??"USD");
-  const [trade,setTrade]=useState(initial?.tradeTerm??"FOB");
+  const [currency,setCurrency]=useState(initial?.currency??settings.defaults?.currency??"USD");
+  const [trade,setTrade]=useState(initial?.tradeTerm??settings.defaults?.tradeTerm??"FOB");
   const [payment,setPayment]=useState(initial?.paymentTerm??"");
   const [paymentNote,setPaymentNote]=useState(initial?.paymentNote??"");
-  const [delivery,setDelivery]=useState(initial?.delivery??"");
-  const [validUntil,setValidUntil]=useState(initial?.validUntil??"");
-  const [notes,setNotes]=useState(initial?.notes??"");
+  const [delivery,setDelivery]=useState(initial?.delivery??settings.defaults?.delivery??"");
+  const [validUntil,setValidUntil]=useState(()=>{if(initial?.validUntil)return initial.validUntil;const date=new Date();date.setDate(date.getDate()+(settings.defaults?.validDays??30));return date.toISOString().slice(0,10)});
+  const [notes,setNotes]=useState(initial?.notes??settings.defaults?.notes??"");
   const [showBank,setShowBank]=useState(initial?.showBank??false);
   const [bankId,setBankId]=useState(()=>settings.banks.find((bank)=>bank.account_number===initial?.bank?.accountNumber)?.id??"");
   const [dirty,setDirty]=useState(false);
