@@ -11,6 +11,8 @@ import { PaymentBankFields } from "./payment-bank-fields";
 import { ProductPicker } from "./product-picker";
 import { createLineFromProduct, type ProductOption } from "./product-picker-model";
 import { DocumentLineEditor } from "./document-line-editor";
+import { WorkspaceToolbar } from "./workspace-toolbar";
+import { CustomerSection } from "./customer-section";
 
 type Product = ProductOption;
 type Settings = { defaults?:{currency:string;tradeTerm:string;validDays:number;delivery:string;notes:string} };
@@ -67,16 +69,13 @@ export function DocumentEditor({ products, settings, companyBundles, preferredCo
     showBank:type==="PI"&&showBank,
     bank:showBank?bank:null,
   };
-  const companyComplete=Boolean(seller.company.trim()&&seller.address.trim()&&seller.phone.trim()&&currentBundle?.payments.length&&currentBundle?.banks.length);
+  const companyComplete=Boolean(seller.company.trim()&&seller.address.trim()&&seller.phone.trim());
 
   return <form action={saveDraftAction} className="editor" onChange={()=>setDirty(true)} onSubmit={()=>setDirty(false)}>
     <input type="hidden" name="payload" value={JSON.stringify(payload)}/>{documentId&&<input type="hidden" name="documentId" value={documentId}/>} 
     <section className="editor-form">
-      <div className="toolbar"><label>单据类型<select value={type} onChange={(event)=>setType(event.target.value as DocumentType)}><option value="QUOTATION">报价单</option><option value="PI">PI</option></select></label><button type="submit">保存草稿</button><button type="button" disabled={type==="PI"&&!companyComplete}>生成正式 PI</button>{!companyComplete&&<span className="warning">公司资料待完善</span>}</div>
-      <div className="panel" id="customer" role="region" aria-labelledby="customer-heading"><h2 id="customer-heading">1 客户资料</h2><div className="form-grid">
-        {Object.entries({company:"客户公司",address:"地址",contact:"联系人",email:"邮箱",phone:"电话",country:"国家/地区",destination:"目的地"}).map(([key,label])=><label key={key}>{label}<input list={key==="company"?"customer-list":undefined} value={buyer[key]??""} onChange={(event)=>{const value=event.target.value;const match=key==="company"?customers.find((customer)=>customer.company===value):undefined;setBuyer(match?{company:match.company,address:match.address,contact:match.contact??"",email:match.email??"",phone:match.phone??"",country:match.country??"",destination:match.destination??""}:{...buyer,[key]:value})}} required={key==="company"||key==="address"}/></label>)}
-        <datalist id="customer-list">{customers.map((customer)=><option key={customer.id} value={customer.company}/>)}</datalist>
-      </div></div>
+      <WorkspaceToolbar type={type} dirty={dirty} companyComplete={companyComplete} onTypeChange={setType}/>
+      <CustomerSection buyer={buyer} customers={customers} onChange={setBuyer}/>
       <div className="panel"><h2>2 客户需要的产品</h2><ProductPicker products={products} onSelect={add}/>
         {lines.map((line,index)=><DocumentLineEditor key={`${line.productId??line.productCode}-${index}`} line={line} index={index} first={index===0} last={index===lines.length-1} single={lines.length===1} onChange={(next)=>setLines(lines.map((item,itemIndex)=>itemIndex===index?next:item))} onRemove={()=>setLines(lines.filter((_,itemIndex)=>itemIndex!==index))} onMove={(direction)=>move(index,direction)}/>)}
       </div>

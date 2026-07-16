@@ -30,3 +30,9 @@ it("allows an incomplete Panvetor draft but disables formal PI generation", () =
   expect((screen.getByRole("button",{name:"保存草稿"}) as HTMLButtonElement).disabled).toBe(false);
   expect((screen.getByRole("button",{name:"生成正式 PI"}) as HTMLButtonElement).disabled).toBe(true);
 });
+
+it("does not show PI formal-generation state for a quotation",()=>{
+  render(<DocumentEditor products={[]} settings={{}} companyBundles={[panvetor]} customers={[]} />);
+  expect(screen.queryByRole("button",{name:"生成正式 PI"})).toBeNull();
+  expect(screen.queryByText("公司资料待完善")).toBeNull();
+});
