@@ -10,4 +10,6 @@ it("composes the editor from five independent workspace components",()=>{
     expect(readFileSync(resolve(root,`${file}.tsx`),"utf8")).not.toContain("workspace-sections");
   }
   expect(existsSync(resolve(root,"workspace-sections.tsx"))).toBe(false);
+  expect(editor).not.toContain("false&&");
+  expect(editor).not.toContain("<aside className=\"preview\"");
 });
