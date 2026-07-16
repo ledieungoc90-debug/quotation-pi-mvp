@@ -19,6 +19,11 @@ it("embeds quotation product images in PDF",async()=>{
  const quotation={...snapshot,type:"QUOTATION" as const,lines:[{...snapshot.lines[0],productImageKey:key}]};const pdf=await renderPdf(quotation);expect(pdf.toString("latin1")).toContain("/Subtype /Image");
 });
 
+it("embeds catalog product images in PI Excel and PDF",async()=>{
+ const storage=createPrivateStorage("./data/files");const key="products/pi-image-test.png";await storage.put(key,Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=","base64"));
+ const pi={...snapshot,lines:[{...snapshot.lines[0],productImageKey:key}]};const [excel,pdf]=await Promise.all([renderExcel(pi),renderPdf(pi)]);const workbook=new ExcelJS.Workbook();await workbook.xlsx.load(excel as unknown as ExcelJS.Buffer);expect(workbook.getWorksheet(1)?.getImages()).toHaveLength(1);expect(pdf.toString("latin1")).toContain("/Subtype /Image");
+});
+
 it("embeds the selected company logo in PI Excel and PDF",async()=>{
  const storage=createPrivateStorage("./data/files");const key="logos/export-test.png";await storage.put(key,Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=","base64"));
  const withLogo={...snapshot,seller:{...snapshot.seller,logoKey:key}};const [excel,pdf]=await Promise.all([renderExcel(withLogo),renderPdf(withLogo)]);const workbook=new ExcelJS.Workbook();await workbook.xlsx.load(excel as unknown as ExcelJS.Buffer);expect(workbook.getWorksheet(1)?.getImages()).toHaveLength(1);expect(pdf.toString("latin1")).toContain("/Subtype /Image");

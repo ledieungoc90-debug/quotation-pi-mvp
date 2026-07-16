@@ -1,4 +1,6 @@
 import { createWorker, PSM } from "tesseract.js";
+import { mkdirSync } from "node:fs";
+import { resolve } from "node:path";
 import type { CroppedCell } from "./types";
 
 export function normalizeCatalogCode(raw: string): string | null {
@@ -8,7 +10,9 @@ export function normalizeCatalogCode(raw: string): string | null {
 }
 
 export async function recognizeCatalogCodes(cells: CroppedCell[]): Promise<Array<string | null>> {
-  const worker = await createWorker("eng");
+  const cachePath = resolve(process.env.PRIVATE_STORAGE_DIR ?? "./data/files", "ocr-cache");
+  mkdirSync(cachePath, { recursive: true });
+  const worker = await createWorker("eng", undefined, { cachePath });
   try {
     await worker.setParameters({
       tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-",

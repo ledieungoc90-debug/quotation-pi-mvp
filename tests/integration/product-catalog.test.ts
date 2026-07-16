@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 process.env.SQLITE_PATH = `./data/test-${randomUUID()}.db`;
 const { sqlite } = await import("@/db/client");
-const { listProducts, upsertCatalogProducts } = await import("@/modules/products/service");
+const { deleteOrDeactivateProduct, listProducts, saveProduct, upsertCatalogProducts } = await import("@/modules/products/service");
 
 afterAll(() => sqlite.close());
 
@@ -19,4 +19,16 @@ it("upserts a catalog product by normalized code", () => {
     source: "帽子(1).pdf",
     image_key: "products/a-001-v2.jpg",
   });
+});
+
+it("deletes unused products but only deactivates products referenced by history", () => {
+  const unusedId = saveProduct({ code:"DELETE-001",nameEn:"Delete me",unit:"PCS" });
+  expect(deleteOrDeactivateProduct(unusedId)).toBe("deleted");
+  expect(listProducts("DELETE-001", true)).toHaveLength(0);
+
+  const usedId = saveProduct({ code:"USED-001",nameEn:"Used",unit:"PCS" });
+  const now = new Date().toISOString();
+  sqlite.prepare("INSERT INTO documents(id,number,type,status,buyer_company,currency,total_minor,snapshot_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)").run("doc-used","PI-USED","PI","DRAFT","Buyer","USD",0,JSON.stringify({lines:[{productId:usedId}]}),now,now);
+  expect(deleteOrDeactivateProduct(usedId)).toBe("deactivated");
+  expect(listProducts("USED-001", true)[0]).toMatchObject({ active:0 });
 });

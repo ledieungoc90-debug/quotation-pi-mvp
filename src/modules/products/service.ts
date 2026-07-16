@@ -13,6 +13,7 @@ export function listProducts(query = "", includeInactive = false) {
 }
 export function getProduct(id:string){migrate();return sqlite.prepare("SELECT * FROM products WHERE id=?").get(id) as any;}
 export function setProductActive(id:string,active:boolean){migrate();sqlite.prepare("UPDATE products SET active=?,updated_at=? WHERE id=?").run(active?1:0,new Date().toISOString(),id);}
+export function deleteOrDeactivateProduct(id:string){migrate();const used=sqlite.prepare("SELECT 1 FROM documents WHERE snapshot_json LIKE ? LIMIT 1").get(`%\"productId\":\"${id}\"%`);if(used){setProductActive(id,false);return"deactivated" as const;}sqlite.prepare("DELETE FROM products WHERE id=?").run(id);return"deleted" as const;}
 export function saveProduct(input: ProductInput, id?: string) {
   migrate(); const value = productInput.parse(input); const now = new Date().toISOString(); const productId = id ?? randomUUID();
   sqlite.prepare(`INSERT INTO products (id,code,name_en,name_zh,description,category,unit,image_key,reference_price_minor,reference_currency,source,active,created_at,updated_at)

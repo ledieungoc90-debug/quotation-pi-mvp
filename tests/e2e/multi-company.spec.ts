@@ -31,7 +31,9 @@ test("switches bound presets and keeps seller edits document-local", async ({pag
   await page.getByLabel("公司抬头").fill("Seller Beta Ltd. - Temporary");
   await page.getByLabel("客户公司").fill("Override Buyer");
   await page.getByLabel("地址",{exact:true}).fill("London");
-  await page.getByRole("button",{name:/＋ E2E-001/}).click();
+  await page.getByRole("button",{name:"选择产品"}).click();
+  await page.getByPlaceholder("搜索产品代码或名称").fill("E2E-001");
+  await page.getByRole("button",{name:/E2E-001 Test Organizer/}).click();
   await page.getByLabel("单价",{exact:true}).fill("10");
   await page.getByRole("button",{name:"保存草稿"}).click();
   await expect(page.getByText("Seller Beta Ltd. - Temporary")).toBeVisible();

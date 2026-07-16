@@ -17,9 +17,9 @@ it("accepts a complete PI and conditionally requires bank details", () => {
   expect(validateForExport({ ...base, showBank: true }).map((x) => x.field)).toContain("bank");
 });
 
-it("rejects product images in PI snapshots", () => {
+it("accepts product images in PI snapshots", () => {
   const snapshot = { ...base, lines: [{ ...base.lines[0], productImageKey: "x.png" }] };
-  expect(validateForExport(snapshot).map((x) => x.field)).toContain("lines.0.productImageKey");
+  expect(validateForExport(snapshot)).toEqual([]);
 });
 
 it("accepts an optional product library reference in a PI line snapshot", () => {

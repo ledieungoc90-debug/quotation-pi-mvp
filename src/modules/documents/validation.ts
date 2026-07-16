@@ -13,7 +13,6 @@ export function validateForExport(snapshot: DocumentSnapshot): ValidationIssue[]
     if (!line.productCode.trim()) issues.push({ field: `lines.${index}.productCode`, message: "产品编码必填" });
     if (!(line.quantity > 0)) issues.push({ field: `lines.${index}.quantity`, message: "数量必须大于零" });
     if (line.unitPriceMinor < 0) issues.push({ field: `lines.${index}.unitPriceMinor`, message: "单价不能为负数" });
-    if (snapshot.type === "PI" && line.productImageKey) issues.push({ field: `lines.${index}.productImageKey`, message: "PI 不显示产品图片" });
   });
   if (snapshot.type === "PI" && snapshot.showBank && !snapshot.bank) issues.push({ field: "bank", message: "请选择银行账户" });
   try {
