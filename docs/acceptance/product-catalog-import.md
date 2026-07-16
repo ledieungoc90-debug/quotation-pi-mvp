@@ -6,21 +6,22 @@
 
 ## 本地验收证据
 
-- 真实 PDF 导入 Playwright 用例已实际执行（未 skip）：识别 88 项，有效 88 项，需要确认 0 项。
+- 全量 E2E 在每次运行独有的 `tests/.tmp/<run-id>` 数据库与文件目录中执行；runner 校验默认 `data/app.db` 的 SHA-256、mtime 和大小在运行前后不变，并在安全路径检查后清理 sandbox。Playwright 禁止复用已有 3000 端口服务。
+- 真实 PDF 在公司共享目录验收之前导入：识别 88 项，有效 88 项，需要确认 0 项；A-001/C-016 来自该次真实导入，不由 seed 覆盖。
 - 目录边界已核对：A-001 `Baseball Cap A-001` 与 C-016 `Baseball Cap C-016` 均可搜索。
 - 首页标题为“维万AI超级助手”，工作区标题为“创建新的 PI”，客户资料位于产品选择之前。
 - 客户→产品完整旅程通过：填写 Buyer Ltd./London，搜索并选择 A-001，实时预览同步更新，可保存草稿并进入已保存单据。
 - 维万与 Panvetor 均可搜索 A-001 和 C-016；产品目录为共享目录，不按公司复制。
 - Panvetor 保持不完整预设：显示“公司资料待完善”，保存草稿可用，“生成正式 PI”禁用。
-- 公司选择会持久化；刷新后恢复 last-used 公司。隐藏提交 payload 的 `sourceCompanyId` 与选中公司 id 一致；Panvetor 不会带入维万的 payment/bank source id。
+- 公司选择会持久化；刷新后恢复 last-used 公司。Panvetor 草稿已实际保存并从隔离数据库回读：buyer、A-001 和 `sourceCompanyId` 正确，且不会带入维万的 payment/bank source id；新建单据可搜索并复用刚保存的客户地址。
 
 ## 自动化质量门
 
-- Vitest：26 个测试文件、70 项测试通过。
+- Vitest：27 个测试文件、72 项测试通过。
 - ESLint：通过。
 - TypeScript 类型检查：通过。
 - Next.js 生产构建：通过。
-- Playwright：以真实 `HAT_CATALOG_PDF` 执行 27 项全量浏览器测试，27/27 通过、0 skip；真实目录用例耗时 9.7 秒并完成 88/88 校验。
+- Playwright：以真实 `HAT_CATALOG_PDF` 执行 28 项全量浏览器测试，28/28 通过、0 skip；真实目录先导入用例耗时 12.9 秒，独立导入验收用例耗时 8.7 秒，均完成 88/88 校验。
 
 ## 尚未覆盖
 

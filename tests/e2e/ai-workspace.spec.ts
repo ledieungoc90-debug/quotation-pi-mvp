@@ -1,5 +1,18 @@
 import { expect, test } from "@playwright/test";
 
+const catalogPath = process.env.HAT_CATALOG_PDF;
+
+test("imports the real catalog before company workspace acceptance", async ({ page }) => {
+  test.skip(!catalogPath, "Set HAT_CATALOG_PDF for the real catalog flow");
+  test.setTimeout(180_000);
+  await page.goto("/settings/products/import");
+  await page.getByLabel("产品目录 PDF").setInputFiles(catalogPath!);
+  await page.getByRole("button", { name:"生成导入预览" }).click();
+  await expect(page.getByText("共 88 款；有效 88 款；需要确认 0 款")).toBeVisible({ timeout:120_000 });
+  await page.getByRole("button", { name:"导入有效产品" }).click();
+  await expect(page).toHaveURL(/\/settings\/products\?imported=\d+&updated=\d+/);
+});
+
 async function selectSharedProduct(page: import("@playwright/test").Page, code: string) {
   await page.getByRole("button", { name:"从产品库选择" }).click();
   await page.getByPlaceholder("搜索产品代码或名称").fill(code);
@@ -42,6 +55,8 @@ test("shares products, persists company choice, and binds source ids", async ({ 
   const panvetorId = await switcher.inputValue();
   await expect(page.getByLabel("开票/报价公司")).toHaveValue(panvetorId);
   await page.getByLabel("单据类型").selectOption("PI");
+  await page.getByLabel("客户公司").fill("Panvetor Buyer Ltd.");
+  await page.getByLabel("地址", { exact:true }).fill("Shenzhen");
   await expect(page.getByText("公司资料待完善")).toBeVisible();
   await expect(page.getByRole("button", { name:"保存草稿" })).toBeEnabled();
   await expect(page.getByRole("button", { name:"生成正式 PI" })).toBeDisabled();
@@ -52,7 +67,26 @@ test("shares products, persists company choice, and binds source ids", async ({ 
   expect(payload.sourcePaymentId).toBeUndefined();
   expect(payload.sourceBankId).toBeUndefined();
 
-  await page.reload();
+  await page.getByRole("button", { name:"保存草稿" }).click();
+  await expect(page).toHaveURL(/\/documents\/[a-f0-9-]+$/);
+  const documentId = page.url().split("/").at(-1)!;
+  const { sqlite } = await import("@/db/client");
+  const databasePath = (sqlite.pragma("database_list") as Array<{ file:string }>)[0].file;
+  expect(databasePath).toBe(process.env.SQLITE_PATH);
+  const row = sqlite.prepare("SELECT snapshot_json FROM documents WHERE id=?").get(documentId) as { snapshot_json:string };
+  const saved = JSON.parse(row.snapshot_json);
+  expect(saved).toMatchObject({
+    buyer:{ company:"Panvetor Buyer Ltd.", address:"Shenzhen" },
+    sourceCompanyId:panvetorId,
+    lines:[{ productCode:"A-001" }],
+  });
+  expect(saved.sourcePaymentId).toBeUndefined();
+  expect(saved.sourceBankId).toBeUndefined();
+
+  await page.goto("/");
   await expect(page.locator('select[aria-label="当前公司"]:visible')).toHaveValue(panvetorId);
   await expect(page.getByLabel("开票/报价公司")).toHaveValue(panvetorId);
+  await expect(page.locator('#customer-list option[value="Panvetor Buyer Ltd."]')).toHaveCount(1);
+  await page.getByLabel("客户公司").fill("Panvetor Buyer Ltd.");
+  await expect(page.getByLabel("地址", { exact:true })).toHaveValue("Shenzhen");
 });

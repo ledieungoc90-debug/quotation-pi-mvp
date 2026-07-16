@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run tests/integration",
-    "test:e2e": "tsx tests/helpers/seed-e2e.ts && playwright test"
+    "test:e2e": "tsx tests/helpers/run-e2e.ts"
   },
   "keywords": [],
   "author": "",
