@@ -1,6 +1,7 @@
 import { listProducts } from "@/modules/products/service";
 import {
   getCompanyProfile,
+  getPreferredCompany,
   listCompanyProfiles,
   renameCompanyInternalName,
   runCompanyProfileTransaction,
@@ -49,7 +50,7 @@ export function ensureWorkspaceCompanies(){
       const id=saveIncompleteCompanyProfile({internalName:"Panvetor",company:"Panvetor"});
       panvetor=getCompanyProfile(id)!;
     }
-    setDefaultCompany(viwan.id);
+    if(!viwan.is_default)setDefaultCompany(viwan.id);
     return{viwanId:viwan.id,panvetorId:panvetor.id};
   });
 }
@@ -58,6 +59,20 @@ export function listWorkspaceProducts(_companyId:string){
   return listProducts() as ProductRow[];
 }
 
+export function loadWorkspaceCompanies(){
+  const companies=listCompanyProfiles(false).filter((company)=>company.internal_name==="维万"||company.internal_name==="Panvetor");
+  if(!companies.length)throw new Error("工作区公司尚未初始化");
+  const preferred=getPreferredWorkspaceCompany(companies);
+  return{companyIds:companies.map((company)=>company.id),currentCompanyId:preferred.id};
+}
+
+function getPreferredWorkspaceCompany(companies:CompanyProfileRow[]){
+  const preferredId=getPreferredCompany()?.id;
+  return companies.find((company)=>company.id===preferredId)??companies.find((company)=>company.internal_name==="维万")??companies[0];
+}
+
 export function selectWorkspaceCompany(companyId:string){
+  const allowed=listCompanyProfiles(false).some((company)=>company.id===companyId&&(company.internal_name==="维万"||company.internal_name==="Panvetor"));
+  if(!allowed)throw new Error("工作区公司不可用");
   setLastUsedCompany(companyId);
 }

@@ -73,7 +73,7 @@ export function DocumentEditor({ products, settings, companyBundles, preferredCo
     <section className="editor-form">
       <div className="toolbar"><label>单据类型<select value={type} onChange={(event)=>setType(event.target.value as DocumentType)}><option value="QUOTATION">报价单</option><option value="PI">PI</option></select></label><button type="submit">保存草稿</button></div>
       <CompanyFields bundles={companyBundles} companyId={companyId} onCompanyChange={changeCompany} seller={seller} onSellerChange={setSeller}/>
-      <div className="panel"><h2>客户信息</h2><div className="form-grid">
+      <div className="panel" id="customer" role="region" aria-labelledby="customer-heading"><h2 id="customer-heading">客户信息</h2><div className="form-grid">
         {Object.entries({company:"客户公司",address:"地址",contact:"联系人",email:"邮箱",phone:"电话",country:"国家/地区",destination:"目的地"}).map(([key,label])=><label key={key}>{label}<input list={key==="company"?"customer-list":undefined} value={buyer[key]??""} onChange={(event)=>{const value=event.target.value;const match=key==="company"?customers.find((customer)=>customer.company===value):undefined;setBuyer(match?{company:match.company,address:match.address,contact:match.contact??"",email:match.email??"",phone:match.phone??"",country:match.country??"",destination:match.destination??""}:{...buyer,[key]:value})}} required={key==="company"||key==="address"}/></label>)}
         <datalist id="customer-list">{customers.map((customer)=><option key={customer.id} value={customer.company}/>)}</datalist>
       </div></div>
