@@ -31,6 +31,8 @@ export function migrate() {
   addColumn("bank_accounts","company_id","TEXT");
   addColumn("company_profiles","default_payment_id","TEXT");
   addColumn("company_profiles","default_bank_id","TEXT");
+  addColumn("products","category","TEXT");
+  addColumn("products","source","TEXT");
   sqlite.transaction(()=>{
     let profile=sqlite.prepare("SELECT id FROM company_profiles ORDER BY created_at LIMIT 1").get() as {id:string}|undefined;
     const legacy=sqlite.prepare("SELECT * FROM company_settings LIMIT 1").get() as any;

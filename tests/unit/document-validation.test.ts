@@ -22,6 +22,12 @@ it("rejects product images in PI snapshots", () => {
   expect(validateForExport(snapshot).map((x) => x.field)).toContain("lines.0.productImageKey");
 });
 
+it("accepts an optional product library reference in a PI line snapshot", () => {
+  const snapshot: DocumentSnapshot = { ...base, lines: [{ ...base.lines[0], productId: "product-a-001" }] };
+  expect(validateForExport(snapshot)).toEqual([]);
+  expect(snapshot.lines[0].productId).toBe("product-a-001");
+});
+
 it("rejects payment and bank presets from another company", () => {
   const snapshot={...base,sourceCompanyId:"alpha",sourcePaymentId:"beta-payment",sourceBankId:"beta-bank",showBank:true,bank:{accountName:"Beta",accountNumber:"1",swift:"B",bankName:"Beta Bank"}};
   const issues=validatePresetLinkage(snapshot,{company:{id:"alpha"},payments:[{id:"alpha-payment"}],banks:[{id:"alpha-bank"}]});
