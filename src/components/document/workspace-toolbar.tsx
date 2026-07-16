@@ -1,1 +1,2 @@
-export { WorkspaceToolbar } from "./workspace-sections";
+"use client";
+export function WorkspaceToolbar({type,onTypeChange,companyComplete}:{type:string;dirty:boolean;companyComplete:boolean;onTypeChange:(value:any)=>void}){return <div className="toolbar"><label>单据类型<select value={type} onChange={(event)=>onTypeChange(event.target.value)}><option value="QUOTATION">报价单</option><option value="PI">PI</option></select></label><button type="submit">保存草稿</button>{type==="PI"&&<><button type="button" disabled={!companyComplete}>生成正式 PI</button>{!companyComplete&&<span className="warning">公司资料待完善</span>}</>}</div>}
