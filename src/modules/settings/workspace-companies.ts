@@ -7,7 +7,6 @@ import {
   runCompanyProfileTransaction,
   saveIncompleteCompanyProfile,
   setLastUsedCompany,
-  setDefaultCompany,
   type CompanyProfileRow,
 } from "./company-service";
 
@@ -39,7 +38,6 @@ export function ensureWorkspaceCompanies(){
       const id=saveIncompleteCompanyProfile({internalName:"Panvetor",company:"Panvetor"});
       panvetor=getCompanyProfile(id)!;
     }
-    if(viwan.active&&!viwan.is_default)setDefaultCompany(viwan.id);
     return{viwanId:viwan.id,panvetorId:panvetor.id};
   });
 }

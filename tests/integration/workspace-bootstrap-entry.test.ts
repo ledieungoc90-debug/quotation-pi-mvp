@@ -36,6 +36,12 @@ it("runs the real production bootstrap repeatedly without rewriting company stat
   expect(second.status, second.stderr).toBe(0);
   expect(database.prepare("SELECT id,internal_name,updated_at,is_default,active FROM company_profiles ORDER BY internal_name").all()).toEqual(before);
 
+  database.prepare("UPDATE company_profiles SET is_default=CASE WHEN internal_name='Panvetor' THEN 1 ELSE 0 END,updated_at=CASE WHEN internal_name='Panvetor' THEN 'admin-default' ELSE updated_at END").run();
+  const adminDefault = database.prepare("SELECT id,internal_name,updated_at,is_default,active FROM company_profiles ORDER BY internal_name").all();
+  const afterDefaultChange = runBootstrap();
+  expect(afterDefaultChange.status, afterDefaultChange.stderr).toBe(0);
+  expect(database.prepare("SELECT id,internal_name,updated_at,is_default,active FROM company_profiles ORDER BY internal_name").all()).toEqual(adminDefault);
+
   database.prepare("UPDATE company_profiles SET active=0,updated_at='admin-disabled' WHERE internal_name='Panvetor'").run();
   const third = runBootstrap();
   expect(third.status, third.stderr).toBe(0);

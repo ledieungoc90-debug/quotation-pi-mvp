@@ -106,16 +106,15 @@ it("preserves an inactive named preset without renaming the active historical de
   expect(getCompanyProfile(historicalId)).toMatchObject({ internal_name:"Current Default", active:1, is_default:1 });
 });
 
-it("rolls back all bootstrap writes when setting the default fails", () => {
+it("rolls back all bootstrap writes when creating Panvetor fails", () => {
   clearCompanies();
-  saveCompanyProfile({ internalName:"维万", company:"Viwan Ltd.", address:"Guangzhou", phone:"100", email:"" });
-  const otherId = saveCompanyProfile({ internalName:"Existing Default", company:"Existing Ltd.", address:"Shanghai", phone:"200", email:"" });
-  sqlite.prepare("UPDATE company_profiles SET is_default=CASE WHEN id=? THEN 1 ELSE 0 END").run(otherId);
-  sqlite.exec(`CREATE TRIGGER reject_workspace_default BEFORE UPDATE OF is_default ON company_profiles
-    WHEN NEW.is_default=1 BEGIN SELECT RAISE(ABORT, 'forced default failure'); END;`);
+  const legacyId = saveCompanyProfile({ internalName:"Existing Default", company:"Existing Ltd.", address:"Shanghai", phone:"200", email:"" });
+  sqlite.exec(`CREATE TRIGGER reject_panvetor BEFORE INSERT ON company_profiles
+    WHEN NEW.internal_name='Panvetor' BEGIN SELECT RAISE(ABORT, 'forced Panvetor failure'); END;`);
 
-  expect(() => ensureWorkspaceCompanies()).toThrow("forced default failure");
+  expect(() => ensureWorkspaceCompanies()).toThrow("forced Panvetor failure");
   expect(listCompanyProfiles().some((company) => company.internal_name === "Panvetor")).toBe(false);
+  expect(getCompanyProfile(legacyId)?.internal_name).toBe("Existing Default");
 
-  sqlite.exec("DROP TRIGGER reject_workspace_default");
+  sqlite.exec("DROP TRIGGER reject_panvetor");
 });
