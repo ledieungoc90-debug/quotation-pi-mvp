@@ -11,15 +11,17 @@ import { renderPdf } from "./pdf";
 const storage=createPrivateStorage(resolve(/* turbopackIgnore: true */ process.env.PRIVATE_STORAGE_DIR??"./data/files"));
 type Reservation={id:string;excelKey:string;pdfKey:string};
 
-async function removeReservation(reservation:Reservation){
-  await Promise.allSettled([storage.delete(reservation.excelKey),storage.delete(reservation.pdfKey)]);
-  sqlite.prepare("DELETE FROM document_versions WHERE id=? AND status='PENDING'").run(reservation.id);
+async function removeReservation(reservation:Reservation,createdBefore?:string){
+  const result=createdBefore
+    ?sqlite.prepare("DELETE FROM document_versions WHERE id=? AND status='PENDING' AND created_at<=?").run(reservation.id,createdBefore)
+    :sqlite.prepare("DELETE FROM document_versions WHERE id=? AND status='PENDING'").run(reservation.id);
+  if(result.changes===1)await Promise.allSettled([storage.delete(reservation.excelKey),storage.delete(reservation.pdfKey)]);
 }
 
 async function cleanupStaleReservations(documentId:string){
   const cutoff=new Date(Date.now()-60*60*1000).toISOString();
   const stale=sqlite.prepare("SELECT id,excel_key excelKey,pdf_key pdfKey FROM document_versions WHERE document_id=? AND status='PENDING' AND created_at<?").all(documentId,cutoff) as Reservation[];
-  for(const reservation of stale)await removeReservation(reservation);
+  for(const reservation of stale)await removeReservation(reservation,cutoff);
 }
 
 export async function exportDocument(id:string){

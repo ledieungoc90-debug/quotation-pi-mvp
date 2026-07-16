@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { resolve } from "node:path";
 
 const storageControl=vi.hoisted(()=>({
   blockNextDocumentPut:false,
@@ -38,6 +39,7 @@ vi.mock("@/lib/storage",async(importOriginal)=>{
 });
 
 import { sqlite } from "@/db/client";
+import { createPrivateStorage } from "@/lib/storage";
 import { exportDocument, listVersions, readVersionFile } from "@/modules/documents/export/service";
 import { getDocument, saveDraft } from "@/modules/documents/service";
 import { saveCompanyProfile, saveIncompleteCompanyProfile } from "@/modules/settings/company-service";
@@ -77,6 +79,45 @@ it("recovers a stale pending reservation before allocating the next version",asy
 
   expect(result.version).toBe(1);
   expect(sqlite.prepare("SELECT COUNT(*) count FROM document_versions WHERE document_id=? AND status='PENDING'").get(draft.id)).toEqual({count:0});
+});
+
+it("does not delete files when a stale reservation becomes ready before cleanup claims it",async()=>{
+  const draft=saveDraft(basePi());
+  const reservationId=crypto.randomUUID();
+  const excelKey=`documents/${draft.id}/stale-race.xlsx`;
+  const pdfKey=`documents/${draft.id}/stale-race.pdf`;
+  const storage=createPrivateStorage(resolve(process.env.PRIVATE_STORAGE_DIR??"./data/files"));
+  await storage.put(excelKey,Buffer.from("excel"));
+  await storage.put(pdfKey,Buffer.from("pdf"));
+  sqlite.prepare("INSERT INTO document_versions (id,document_id,version,snapshot_json,excel_key,pdf_key,created_at,status) VALUES (?,?,?,?,?,?,?,'PENDING')").run(
+    reservationId,draft.id,1,JSON.stringify(draft.snapshot),excelKey,pdfKey,"2000-01-01T00:00:00.000Z",
+  );
+  const originalPrepare=sqlite.prepare.bind(sqlite);
+  let transitioned=false;
+  const prepareSpy=vi.spyOn(sqlite,"prepare").mockImplementation(((sql:string)=>{
+    const statement=originalPrepare(sql);
+    if(!transitioned&&sql.startsWith("DELETE FROM document_versions WHERE id=? AND status='PENDING'")){
+      return new Proxy(statement,{get(target,property,receiver){
+        if(property!=="run")return Reflect.get(target,property,receiver);
+        return (...args:unknown[])=>{
+          transitioned=true;
+          originalPrepare("UPDATE document_versions SET status='READY' WHERE id=?").run(reservationId);
+          return statement.run(...args);
+        };
+      }});
+    }
+    return statement;
+  }) as typeof sqlite.prepare);
+
+  try{
+    await exportDocument(draft.id);
+  }finally{
+    prepareSpy.mockRestore();
+  }
+
+  expect(transitioned).toBe(true);
+  await expect(readVersionFile(draft.id,1,"xlsx")).resolves.toEqual(Buffer.from("excel"));
+  await expect(readVersionFile(draft.id,1,"pdf")).resolves.toEqual(Buffer.from("pdf"));
 });
 
 it("removes its reservation even when file cleanup throws",async()=>{
