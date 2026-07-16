@@ -5,6 +5,7 @@ import {
   renameCompanyInternalName,
   runCompanyProfileTransaction,
   saveIncompleteCompanyProfile,
+  setLastUsedCompany,
   setCompanyActive,
   setDefaultCompany,
   type CompanyProfileRow,
@@ -55,4 +56,8 @@ export function ensureWorkspaceCompanies(){
 
 export function listWorkspaceProducts(_companyId:string){
   return listProducts() as ProductRow[];
+}
+
+export function selectWorkspaceCompany(companyId:string){
+  setLastUsedCompany(companyId);
 }

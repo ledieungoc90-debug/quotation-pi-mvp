@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "报价单与 PI 工具",
-  description: "内部报价单与形式发票制作工具",
+  title: "维万AI超级助手",
+  description: "外贸报价单与 PI 快速制单工作区",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
