@@ -9,8 +9,22 @@ import { renderExcel } from "./excel";
 import { renderPdf } from "./pdf";
 
 const storage=createPrivateStorage(resolve(/* turbopackIgnore: true */ process.env.PRIVATE_STORAGE_DIR??"./data/files"));
+type Reservation={id:string;excelKey:string;pdfKey:string};
+
+async function removeReservation(reservation:Reservation){
+  await Promise.allSettled([storage.delete(reservation.excelKey),storage.delete(reservation.pdfKey)]);
+  sqlite.prepare("DELETE FROM document_versions WHERE id=? AND status='PENDING'").run(reservation.id);
+}
+
+async function cleanupStaleReservations(documentId:string){
+  const cutoff=new Date(Date.now()-60*60*1000).toISOString();
+  const stale=sqlite.prepare("SELECT id,excel_key excelKey,pdf_key pdfKey FROM document_versions WHERE document_id=? AND status='PENDING' AND created_at<?").all(documentId,cutoff) as Reservation[];
+  for(const reservation of stale)await removeReservation(reservation);
+}
+
 export async function exportDocument(id:string){
   migrate();
+  await cleanupStaleReservations(id);
   const d=getDocument(id);
   if(!d)throw new Error("Document not found");
   const issues=validateForExport(d.snapshot);
@@ -25,21 +39,22 @@ export async function exportDocument(id:string){
     const version=row.value+1;
     const stem=`documents/${id}/v${version}-${exportId}`;
     const excelKey=`${stem}.xlsx`,pdfKey=`${stem}.pdf`;
-    sqlite.prepare("INSERT INTO document_versions (id,document_id,version,snapshot_json,excel_key,pdf_key,created_at) VALUES (?,?,?,?,?,?,?)").run(exportId,id,version,JSON.stringify(d.snapshot),excelKey,pdfKey,now);
+    sqlite.prepare("INSERT INTO document_versions (id,document_id,version,snapshot_json,excel_key,pdf_key,created_at,status) VALUES (?,?,?,?,?,?,?,'PENDING')").run(exportId,id,version,d.snapshot_json,excelKey,pdfKey,now);
     return{version,excelKey,pdfKey};
   })();
 
   try{
     await storage.put(reservation.excelKey,excel);
     await storage.put(reservation.pdfKey,pdf);
-    sqlite.prepare("UPDATE documents SET status='EXPORTED',updated_at=? WHERE id=?").run(now,id);
+    sqlite.transaction(()=>{
+      sqlite.prepare("UPDATE document_versions SET status='READY' WHERE id=? AND status='PENDING'").run(exportId);
+      sqlite.prepare("UPDATE documents SET status='EXPORTED',updated_at=? WHERE id=? AND status=? AND updated_at=? AND snapshot_json=?").run(now,id,d.status,d.updated_at,d.snapshot_json);
+    })();
     return reservation;
   }catch(e){
-    await storage.delete(reservation.excelKey);
-    await storage.delete(reservation.pdfKey);
-    sqlite.prepare("DELETE FROM document_versions WHERE id=?").run(exportId);
+    await removeReservation({id:exportId,excelKey:reservation.excelKey,pdfKey:reservation.pdfKey});
     throw e;
   }
 }
-export function listVersions(id:string){migrate();return sqlite.prepare("SELECT version,excel_key,pdf_key,created_at FROM document_versions WHERE document_id=? ORDER BY version DESC").all(id) as Array<{version:number;excel_key:string;pdf_key:string;created_at:string}>;}
-export async function readVersionFile(id:string,version:number,format:"xlsx"|"pdf"){migrate();const row=sqlite.prepare("SELECT excel_key,pdf_key FROM document_versions WHERE document_id=? AND version=?").get(id,version) as {excel_key:string;pdf_key:string}|undefined;if(!row)throw new Error("Version not found");return storage.read(format==="xlsx"?row.excel_key:row.pdf_key);}
+export function listVersions(id:string){migrate();return sqlite.prepare("SELECT version,excel_key,pdf_key,created_at FROM document_versions WHERE document_id=? AND status='READY' ORDER BY version DESC").all(id) as Array<{version:number;excel_key:string;pdf_key:string;created_at:string}>;}
+export async function readVersionFile(id:string,version:number,format:"xlsx"|"pdf"){migrate();const row=sqlite.prepare("SELECT excel_key,pdf_key FROM document_versions WHERE document_id=? AND version=? AND status='READY'").get(id,version) as {excel_key:string;pdf_key:string}|undefined;if(!row)throw new Error("Version not found");return storage.read(format==="xlsx"?row.excel_key:row.pdf_key);}
