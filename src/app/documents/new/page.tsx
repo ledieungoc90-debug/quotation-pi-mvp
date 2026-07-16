@@ -1,0 +1,2 @@
+import Link from "next/link"; import { listProducts } from "@/modules/products/service"; import { getSettings } from "@/modules/settings/service"; import { DocumentEditor } from "@/components/document/document-editor";
+export const dynamic="force-dynamic"; export default function NewDocument(){return <main className="app-page"><header><Link href="/">← 首页</Link><h1>新建单据</h1></header><DocumentEditor products={listProducts() as any} settings={getSettings() as any}/></main>}

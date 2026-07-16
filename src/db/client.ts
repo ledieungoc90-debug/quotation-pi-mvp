@@ -4,7 +4,9 @@ import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import * as schema from "./schema";
 
-const filename = resolve(process.env.SQLITE_PATH ?? "./data/app.db");
+const filename = resolve(
+  /* turbopackIgnore: true */ process.env.SQLITE_PATH ?? "./data/app.db",
+);
 mkdirSync(dirname(filename), { recursive: true });
 export const sqlite = new Database(filename);
 sqlite.pragma("journal_mode = WAL");
