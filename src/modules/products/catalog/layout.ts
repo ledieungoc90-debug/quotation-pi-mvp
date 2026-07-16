@@ -25,7 +25,7 @@ export function productGrid(size: { width: number; height: number }): GridCell[]
         column,
         row,
         image: scaleRect({ left, top, width: 350, height: 255 }, scaleX, scaleY),
-        code: scaleRect({ left, top: top + 250, width: 350, height: 70 }, scaleX, scaleY),
+        code: scaleRect({ left: left + 80, top: top + 265, width: 190, height: 55 }, scaleX, scaleY),
       });
     }
   }

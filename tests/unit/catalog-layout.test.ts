@@ -24,4 +24,11 @@ describe("hat catalog grid", () => {
       height: original.image.height * 2,
     });
   });
+
+  it("uses a tight centered label crop so product backgrounds do not confuse OCR", () => {
+    const cell = productGrid({ width: 1600, height: 900 })[0];
+    expect(cell.code.width).toBeLessThan(cell.image.width);
+    expect(cell.code.left).toBeGreaterThan(cell.image.left);
+    expect(cell.code.height).toBeLessThan(60);
+  });
 });
