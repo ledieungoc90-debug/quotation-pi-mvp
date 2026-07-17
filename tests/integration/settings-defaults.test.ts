@@ -7,6 +7,10 @@ const { getSettings, saveDefaults } = await import("@/modules/settings/service")
 
 afterAll(() => sqlite.close());
 
+it("uses EXW when no document defaults have been saved", () => {
+  expect(getSettings().defaults.tradeTerm).toBe("EXW");
+});
+
 it("persists default document terms", () => {
   saveDefaults({ currency:"EUR", tradeTerm:"CIF", validDays:21, delivery:"15 days", notes:"Handle with care" });
   expect(getSettings().defaults).toEqual({ currency:"EUR", tradeTerm:"CIF", validDays:21, delivery:"15 days", notes:"Handle with care" });

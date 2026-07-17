@@ -10,6 +10,25 @@ const panvetor = {
 };
 afterEach(cleanup);
 
+it("uses EXW for a new document and preserves an existing trade term", () => {
+  const { unmount } = render(
+    <DocumentEditor products={[]} settings={{}} companyBundles={[panvetor]} customers={[]} />,
+  );
+  expect((screen.getByLabelText("贸易条款") as HTMLInputElement).value).toBe("EXW");
+  unmount();
+
+  render(
+    <DocumentEditor
+      products={[]}
+      settings={{}}
+      companyBundles={[panvetor]}
+      customers={[]}
+      initial={{ tradeTerm: "FOB" }}
+    />,
+  );
+  expect((screen.getByLabelText("贸易条款") as HTMLInputElement).value).toBe("FOB");
+});
+
 it("orders the customer-first sections and keeps the customer navigation anchor", () => {
   render(<DocumentEditor products={[]} settings={{}} companyBundles={[panvetor]} customers={[]} />);
   const headings=screen.getAllByRole("heading",{level:2}).map((heading)=>heading.textContent);

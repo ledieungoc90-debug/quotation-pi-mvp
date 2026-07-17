@@ -40,6 +40,26 @@ test("completes the customer-first AI workspace journey", async ({ page }) => {
   await expect(page).toHaveURL(/\/documents\/[a-f0-9-]+$/);
 });
 
+test("recognizes pasted WhatsApp customer details and keeps them editable", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByLabel("贸易条款")).toHaveValue("EXW");
+
+  await page.getByRole("button", { name:"粘贴客户信息" }).click();
+  await page.getByLabel("客户信息原文").fill(
+    "Colonia Murua calle camino viejo al Murua # 400-3 CP: 22455 entre chois y San Blas Tijuana Baja California México (52664)586- 86-72 - José Torres",
+  );
+  await page.getByRole("button", { name:"识别并填入" }).click();
+
+  await expect(page.getByLabel("联系人")).toHaveValue("José Torres");
+  await expect(page.getByLabel("电话")).toHaveValue("+52 664 586 8672");
+  await expect(page.getByLabel("国家/地区")).toHaveValue("México");
+  await expect(page.getByLabel("目的地")).toHaveValue("Tijuana, Baja California");
+  await expect(page.getByRole("status")).toContainText("未识别：客户公司");
+
+  await page.getByLabel("联系人").fill("José T.");
+  await expect(page.getByLabel("联系人")).toHaveValue("José T.");
+});
+
 test("shares products, persists company choice, and binds source ids", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("单据类型").selectOption("PI");

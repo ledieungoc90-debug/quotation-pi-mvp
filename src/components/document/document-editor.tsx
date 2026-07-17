@@ -97,7 +97,7 @@ export function DocumentEditor({
     initial?.currency ?? settings.defaults?.currency ?? "USD",
   );
   const [trade, setTrade] = useState(
-    initial?.tradeTerm ?? settings.defaults?.tradeTerm ?? "FOB",
+    initial?.tradeTerm ?? settings.defaults?.tradeTerm ?? "EXW",
   );
   const [paymentId, setPaymentId] = useState(
     initial?.sourcePaymentId ?? initialBundle?.defaultPaymentId ?? "",
