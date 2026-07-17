@@ -42,7 +42,7 @@ it("orders the customer-first sections and keeps the customer navigation anchor"
 it("updates the live preview while customer data changes", () => {
   render(<DocumentEditor products={[]} settings={{}} companyBundles={[panvetor]} customers={[]} />);
   fireEvent.change(screen.getByLabelText("客户公司"),{target:{value:"Acme Buyer"}});
-  expect(screen.getByText((_,node)=>node?.tagName==="P"&&node.textContent?.includes("To Buyer: Acme Buyer")===true)).toBeTruthy();
+  expect(screen.getByLabelText("预览客户公司")).toHaveProperty("value", "Acme Buyer");
 });
 
 it("allows an incomplete Panvetor draft but disables formal PI generation", () => {
@@ -57,4 +57,67 @@ it("does not show PI formal-generation state for a quotation",()=>{
   render(<DocumentEditor products={[]} settings={{}} companyBundles={[panvetor]} customers={[]} />);
   expect(screen.queryByRole("button",{name:"生成正式 PI"})).toBeNull();
   expect(screen.queryByText("公司资料待完善")).toBeNull();
+});
+
+it("syncs right-side party and term edits back to the left form", () => {
+  render(<DocumentEditor products={[]} settings={{}} companyBundles={[panvetor]} customers={[]} />);
+
+  fireEvent.change(screen.getByLabelText("预览客户公司"), {
+    target: { value: "Preview Buyer" },
+  });
+  expect(screen.getByLabelText("客户公司")).toHaveProperty(
+    "value",
+    "Preview Buyer",
+  );
+
+  fireEvent.change(screen.getByLabelText("预览付款说明"), {
+    target: { value: "100% before shipment" },
+  });
+  expect(screen.getByLabelText("付款说明")).toHaveProperty(
+    "value",
+    "100% before shipment",
+  );
+});
+
+it("edits the document date from the preview and keeps totals as text", () => {
+  render(<DocumentEditor products={[]} settings={{}} companyBundles={[panvetor]} customers={[]} />);
+  fireEvent.change(screen.getByLabelText("预览单据日期"), {
+    target: { value: "2026-07-20" },
+  });
+  expect(screen.getByLabelText("预览单据日期")).toHaveProperty(
+    "value",
+    "2026-07-20",
+  );
+  expect(screen.queryByLabelText("编辑最终总金额")).toBeNull();
+});
+
+it("edits preview product rows and recalculates read-only totals", () => {
+  render(
+    <DocumentEditor
+      products={[]}
+      settings={{}}
+      companyBundles={[panvetor]}
+      customers={[]}
+      initial={{
+        lines: [{
+          productCode: "A-001",
+          description: "Cap",
+          quantity: 2,
+          unit: "PCS",
+          unitPriceMinor: 1000,
+        }],
+      }}
+    />,
+  );
+
+  fireEvent.change(screen.getByLabelText("预览数量 1"), {
+    target: { value: "3" },
+  });
+  fireEvent.change(screen.getByLabelText("预览单价 1"), {
+    target: { value: "12.50" },
+  });
+
+  expect(screen.getByLabelText("数量")).toHaveProperty("value", "3");
+  expect(screen.getByText("37.50", { selector: ".preview-line-total" })).toBeTruthy();
+  expect(screen.queryByLabelText("编辑行金额 1")).toBeNull();
 });

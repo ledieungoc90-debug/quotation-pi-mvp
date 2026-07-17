@@ -68,6 +68,9 @@ export function DocumentEditor({
     companyBundles.find((bundle) => bundle.company.id === initialCompanyId) ??
     companyBundles[0];
   const [type, setType] = useState<DocumentType>(initial?.type ?? "QUOTATION");
+  const [date, setDate] = useState(
+    initial?.date ?? new Date().toISOString().slice(0, 10),
+  );
   const [companyId, setCompanyId] = useState(initialCompanyId);
   const [seller, setSeller] = useState(
     initial?.seller ?? {
@@ -168,6 +171,7 @@ export function DocumentEditor({
         if (draft.type === "PI" || draft.type === "QUOTATION") {
           setType(draft.type);
         }
+        if (typeof draft.date === "string") setDate(draft.date);
         if (typeof draft.sourceCompanyId === "string") {
           setCompanyId(draft.sourceCompanyId);
         }
@@ -273,7 +277,7 @@ export function DocumentEditor({
   };
   const payload = {
     type,
-    date: new Date().toISOString().slice(0, 10),
+    date,
     validUntil,
     currency,
     sourceCompanyId: companyId,
@@ -373,7 +377,33 @@ export function DocumentEditor({
           onSellerChange={setSeller}
         />
       </section>
-      <DocumentPreview payload={payload} totals={totals} lines={lines} fees={fees} trade={trade} currency={currency} payment={payment} paymentNote={paymentNote} delivery={delivery} notes={notes} bank={bank}/>
+      <DocumentPreview
+        payload={payload}
+        totals={totals}
+        lines={lines}
+        fees={fees}
+        trade={trade}
+        currency={currency}
+        payment={payment}
+        paymentNote={paymentNote}
+        delivery={delivery}
+        notes={notes}
+        bank={bank}
+        products={products}
+        onSellerChange={setSeller}
+        onBuyerChange={setBuyer}
+        onDateChange={setDate}
+        onValidUntilChange={setValidUntil}
+        onTradeChange={setTrade}
+        onPaymentNoteChange={setPaymentNote}
+        onDeliveryChange={setDelivery}
+        onNotesChange={setNotes}
+        onBankChange={setBank}
+        onFeesChange={setFees}
+        onLineChange={(index: number, next: any) =>
+          setLines(lines.map((line, current) => (current === index ? next : line)))
+        }
+      />
     </form>
   );
 }

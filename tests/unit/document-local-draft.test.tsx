@@ -109,7 +109,10 @@ describe("DocumentEditor local drafts", () => {
     expect((screen.getByLabelText("运费") as HTMLInputElement).value).toBe(
       "5.00",
     );
-    expect(screen.getByText("A-001", { exact: false })).toBeTruthy();
+    expect(screen.getByLabelText("预览产品代码 1")).toHaveProperty(
+      "value",
+      "A-001",
+    );
     expect((screen.getByLabelText("数量") as HTMLInputElement).value).toBe("3");
     expect((screen.getByLabelText("单价") as HTMLInputElement).value).toBe(
       "12.50",
