@@ -1,11 +1,14 @@
 import React from "react";
-import { Document, Image as PdfImage, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { Document, Font, Image as PdfImage, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { extname, resolve } from "node:path";
 import { createPrivateStorage } from "@/lib/storage";
 import { formatMoney } from "@/lib/money";
 import type { DocumentSnapshot } from "../types";
 
-const styles = StyleSheet.create({ page:{padding:32,fontSize:9,fontFamily:"Helvetica"},center:{textAlign:"center",marginBottom:6},title:{fontSize:16,fontFamily:"Helvetica-Bold"},row:{flexDirection:"row",borderBottom:"1 solid #333",borderLeft:"1 solid #333"},cell:{padding:6,borderRight:"1 solid #333",flex:1},imageCell:{padding:3,borderRight:"1 solid #333",width:58},image:{width:50,height:50,objectFit:"contain"},head:{fontFamily:"Helvetica-Bold",backgroundColor:"#eee"},right:{textAlign:"right",marginTop:10},block:{marginTop:12} });
+const pdfFontPath=resolve(/* turbopackIgnore: true */ process.cwd(),"public/fonts/NotoSansSC-Pdf.ttf");
+Font.register({family:"NotoSansCJK",fonts:[{src:pdfFontPath,fontWeight:400},{src:pdfFontPath,fontWeight:700}]});
+
+const styles = StyleSheet.create({ page:{padding:32,fontSize:9,fontFamily:"NotoSansCJK"},center:{textAlign:"center",marginBottom:6,lineHeight:1.35},title:{fontSize:16,fontWeight:700},row:{flexDirection:"row",borderBottom:"1 solid #333",borderLeft:"1 solid #333"},cell:{padding:6,borderRight:"1 solid #333",flex:1},imageCell:{padding:3,borderRight:"1 solid #333",width:58},image:{width:50,height:50,objectFit:"contain"},head:{fontWeight:700,backgroundColor:"#eee"},right:{textAlign:"right",marginTop:10},block:{marginTop:12} });
 
 export async function renderPdf(snapshot: DocumentSnapshot) {
   const storage = createPrivateStorage(resolve(/* turbopackIgnore: true */ process.env.PRIVATE_STORAGE_DIR ?? "./data/files"));

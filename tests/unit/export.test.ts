@@ -4,6 +4,7 @@ import { renderPdf } from "@/modules/documents/export/pdf";
 import type { DocumentSnapshot } from "@/modules/documents/types";
 import { createPrivateStorage } from "@/lib/storage";
 import ExcelJS from "exceljs";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 const snapshot:DocumentSnapshot={type:"PI",number:"PI-20260716-0001",date:"2026-07-16",currency:"USD",seller:{company:"Seller Ltd",address:"Shenzhen",phone:"1"},buyer:{company:"Buyer Ltd",address:"London",destination:"Lagos"},lines:[{productCode:"BAG-001",description:"Bag organizer",quantity:2,unit:"PCS",unitPriceMinor:1000}],freightMinor:100,otherFeesMinor:0,discountMinor:0,totals:{subtotalMinor:2000,freightMinor:100,otherFeesMinor:0,discountMinor:0,totalMinor:2100},tradeTerm:"FOB",paymentTerm:"T/T",delivery:"15 days",showBank:false,bank:null};
 
@@ -12,6 +13,18 @@ it("renders readable Excel and PDF files from one snapshot", async()=>{
  expect(excel.subarray(0,2).toString()).toBe("PK");
  expect(pdf.subarray(0,4).toString()).toBe("%PDF");
  expect(excel.length).toBeGreaterThan(3000); expect(pdf.length).toBeGreaterThan(1000);
+});
+
+it("preserves Chinese and accented seller text in exported PDF", async()=>{
+ const unicodeSnapshot={...snapshot,seller:{...snapshot.seller,company:"维万进出口有限公司 José",address:"深圳市宝安区 Nº 8",email:"ventas@example.com"}};
+ const pdf=await renderPdf(unicodeSnapshot);
+ const document=await getDocument({data:new Uint8Array(pdf)}).promise;
+ const page=await document.getPage(1);
+ const content=await page.getTextContent();
+ const text=content.items.map((item)=>("str" in item?item.str:"")).join(" ");
+ expect(text).toContain("维万进出口有限公司");
+ expect(text).toContain("深圳市宝安区 Nº 8");
+ expect(text).toContain("José");
 });
 
 it("embeds quotation product images in PDF",async()=>{
