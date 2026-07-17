@@ -44,3 +44,14 @@
 
 - 完善维万的真实公司抬头、地址、电话、付款信息和银行信息。
 - 完成后人工生成一份 Excel 与 PDF，确认最终排版、公司资料及收款内容。
+
+## 西班牙地址本地识别部署（2026-07-17）
+
+- 部署提交：`48e521d5aaffab97cbe456c329fb46b3f5a4869c`。
+- 部署前备份：`/opt/quotation-pi/backups/pre-spanish-address-20260717143037.tar.gz`，大小 3,499,511 bytes，已验证为非空归档。
+- 上传代码包 SHA-256：`c8810ffde3e9a247ed67d58261e860d7ca99095edf95b0bdf298af958ff7af14`，服务器校验通过。
+- 本地质量门：Vitest 29 个文件、92 项测试通过；ESLint、TypeScript、Next.js 正式构建通过；Playwright 28 项通过、2 项因未提供真实 PDF 路径按预期跳过。
+- 西班牙重复地址浏览器验收通过：识别 `Spain`、`Alcobendas, Madrid` 和去重后的完整地址，且识别结果可手动修改；识别全程为本地规则，不调用外部 API。
+- 线上应用状态为 `running/healthy`，服务器内网 `/health` 返回 `{"status":"ok"}`；生产代码已包含新的多语言地址规则。
+- 生产数据核对：88 个有效产品、2 套公司预设、6 份历史单据。
+- 仅重建 `quotation-pi-app`；Caddy、两套 Directus 与两套 PostgreSQL 保持原运行时长，未被重启。
