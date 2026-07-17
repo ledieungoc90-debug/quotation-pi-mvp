@@ -1,10 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { saveDraftAction } from "@/app/documents/actions";
 import { formatMoney, parseMoney } from "@/lib/money";
 import { calculateTotals } from "@/modules/documents/calculation";
 import type { DocumentType } from "@/modules/documents/types";
+import {
+  clearLocalDraft,
+  loadLocalDraft,
+  localDraftKey,
+  saveLocalDraft,
+} from "@/modules/documents/local-draft";
 import { CompanyFields } from "./company-fields";
 import {
   createLineFromProduct,
@@ -51,6 +58,7 @@ export function DocumentEditor({
   documentId?: string;
   customers?: any[];
 }) {
+  const router = useRouter();
   const initialCompanyId =
     initial?.sourceCompanyId ??
     preferredCompanyId ??
@@ -147,6 +155,55 @@ export function DocumentEditor({
       : null;
   const [bank, setBank] = useState<any>(initial?.bank ?? toBank(defaultBank));
   const [dirty, setDirty] = useState(false);
+  const [storageReady, setStorageReady] = useState(false);
+  const [storageWarning, setStorageWarning] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const draftKey = localDraftKey(documentId);
+
+  useEffect(() => {
+    const draft = loadLocalDraft(window.localStorage, draftKey) as any;
+    if (draft) {
+      if (draft.type === "PI" || draft.type === "QUOTATION") {
+        setType(draft.type);
+      }
+      if (typeof draft.sourceCompanyId === "string") {
+        setCompanyId(draft.sourceCompanyId);
+      }
+      if (draft.seller) setSeller(draft.seller);
+      if (draft.buyer) setBuyer(draft.buyer);
+      if (Array.isArray(draft.lines)) {
+        setLines(
+          draft.lines.map((line: any) => ({
+            ...line,
+            price: formatMoney(line.unitPriceMinor ?? 0),
+          })),
+        );
+      }
+      setFees({
+        freight: formatMoney(draft.freightMinor ?? 0),
+        other: formatMoney(draft.otherFeesMinor ?? 0),
+        discount: formatMoney(draft.discountMinor ?? 0),
+      });
+      if (typeof draft.currency === "string") setCurrency(draft.currency);
+      if (typeof draft.tradeTerm === "string") setTrade(draft.tradeTerm);
+      setPaymentId(draft.sourcePaymentId ?? "");
+      if (typeof draft.paymentTerm === "string") setPayment(draft.paymentTerm);
+      if (typeof draft.paymentNote === "string") {
+        setPaymentNote(draft.paymentNote);
+      }
+      if (typeof draft.delivery === "string") setDelivery(draft.delivery);
+      if (typeof draft.validUntil === "string") {
+        setValidUntil(draft.validUntil);
+      }
+      if (typeof draft.notes === "string") setNotes(draft.notes);
+      setShowBank(Boolean(draft.showBank));
+      setBankId(draft.sourceBankId ?? "");
+      setBank(draft.bank ?? null);
+      setDirty(true);
+    }
+    setStorageReady(true);
+  }, [draftKey]);
 
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
@@ -243,16 +300,46 @@ export function DocumentEditor({
     showBank: type === "PI" && showBank,
     bank: showBank ? bank : null,
   };
+  const serializedPayload = JSON.stringify(payload);
+
+  useEffect(() => {
+    if (!storageReady) return;
+    const timer = window.setTimeout(() => {
+      const stored = saveLocalDraft(
+        window.localStorage,
+        draftKey,
+        JSON.parse(serializedPayload),
+      );
+      setStorageWarning(
+        stored ? "" : "浏览器暂存不可用，请尽快保存草稿",
+      );
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [draftKey, serializedPayload, storageReady]);
   const companyComplete = Boolean(
     seller.company.trim() && seller.address.trim() && seller.phone.trim(),
   );
 
   return (
     <form
-      action={saveDraftAction}
       className="editor workspace-grid"
       onChange={() => setDirty(true)}
-      onSubmit={() => setDirty(false)}
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (saving) return;
+        setSaving(true);
+        setSaveError("");
+        const result = await saveDraftAction(new FormData(event.currentTarget));
+        setSaving(false);
+        if (!result.ok) {
+          setSaveError(result.error);
+          return;
+        }
+        setStorageReady(false);
+        clearLocalDraft(window.localStorage, draftKey);
+        setDirty(false);
+        router.push(`/documents/${result.id}`);
+      }}
     >
       <input type="hidden" name="payload" value={JSON.stringify(payload)} />
       {documentId && (
@@ -263,8 +350,11 @@ export function DocumentEditor({
           type={type}
           dirty={dirty}
           companyComplete={companyComplete}
+          saving={saving}
           onTypeChange={setType}
         />
+        {storageWarning ? <p className="warning" role="status">{storageWarning}</p> : null}
+        {saveError ? <p className="error" role="status">{saveError}</p> : null}
         <CustomerSection
           buyer={buyer}
           customers={customers}

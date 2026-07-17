@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { DocumentEditor } from "@/components/document/document-editor";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const panvetor = {
   company: { id:"panvetor", company:"Panvetor", address:"", contact:"", phone:"", email:"", logo_key:null },

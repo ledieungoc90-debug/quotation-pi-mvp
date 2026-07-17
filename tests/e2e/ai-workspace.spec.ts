@@ -79,6 +79,33 @@ test("recognizes a repeated Spanish address locally and keeps it editable", asyn
   await expect(page.getByLabel("目的地", { exact:true })).toHaveValue("Alcobendas / Madrid");
 });
 
+test("restores every unsaved field after reload and clears it after save", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("单据类型").selectOption("PI");
+  await page.getByLabel("客户公司").fill("Reload Buyer");
+  await page.getByLabel("地址", { exact:true }).fill("Madrid");
+  await selectSharedProduct(page, "A-001");
+  await page.getByLabel("单价", { exact:true }).fill("12.50");
+  await page.getByLabel("数量", { exact:true }).fill("3");
+  await page.getByLabel("贸易条款").fill("EXW");
+  await expect.poll(() =>
+    page.evaluate(() => localStorage.getItem("quotation-pi:draft:new")),
+  ).not.toBeNull();
+
+  await page.reload();
+
+  await expect(page.getByLabel("客户公司")).toHaveValue("Reload Buyer");
+  await expect(page.getByLabel("地址", { exact:true })).toHaveValue("Madrid");
+  await expect(page.getByRole("row", { name:/A-001/ })).toBeVisible();
+  await expect(page.getByLabel("单价", { exact:true })).toHaveValue("12.50");
+  await expect(page.getByLabel("数量", { exact:true })).toHaveValue("3");
+  await page.getByRole("button", { name:"保存草稿" }).click();
+  await expect(page).toHaveURL(/\/documents\/[a-f0-9-]+$/);
+  expect(
+    await page.evaluate(() => localStorage.getItem("quotation-pi:draft:new")),
+  ).toBeNull();
+});
+
 test("shares products, persists company choice, and binds source ids", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("单据类型").selectOption("PI");
