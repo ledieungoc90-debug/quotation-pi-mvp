@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { saveDraftAction } from "@/app/documents/actions";
 import { formatMoney, parseMoney } from "@/lib/money";
@@ -163,6 +163,7 @@ export function DocumentEditor({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const draftKey = localDraftKey(documentId);
+  const storageEnabledRef = useRef(true);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -312,6 +313,7 @@ export function DocumentEditor({
   useEffect(() => {
     if (!storageReady) return;
     const timer = window.setTimeout(() => {
+      if (!storageEnabledRef.current) return;
       const stored = saveLocalDraft(
         window.localStorage,
         draftKey,
@@ -342,6 +344,7 @@ export function DocumentEditor({
           setSaveError(result.error);
           return;
         }
+        storageEnabledRef.current = false;
         setStorageReady(false);
         clearLocalDraft(window.localStorage, draftKey);
         setDirty(false);
