@@ -60,6 +60,25 @@ test("recognizes pasted WhatsApp customer details and keeps them editable", asyn
   await expect(page.getByLabel("联系人", { exact:true })).toHaveValue("José T.");
 });
 
+test("recognizes a repeated Spanish address locally and keeps it editable", async ({ page }) => {
+  const spanishAddress =
+    "Spain, (Madrid) Alcobendas CP.28100, avd. de España No17, parking or basement -1, letter A, washing workshop (in the parking lot of the La Gran Manzana Dolce vita Shopping Center)";
+
+  await page.goto("/");
+  await page.getByRole("button", { name:"粘贴客户信息" }).click();
+  await page.getByLabel("客户信息原文").fill(spanishAddress + spanishAddress);
+  await page.getByRole("button", { name:"识别并填入" }).click();
+
+  await expect(page.getByLabel("国家/地区", { exact:true })).toHaveValue("Spain");
+  await expect(page.getByLabel("目的地", { exact:true })).toHaveValue("Alcobendas, Madrid");
+  await expect(page.getByLabel("地址", { exact:true })).toHaveValue(
+    "CP.28100, avd. de España No17, parking or basement -1, letter A, washing workshop (in the parking lot of the La Gran Manzana Dolce vita Shopping Center)",
+  );
+
+  await page.getByLabel("目的地", { exact:true }).fill("Alcobendas / Madrid");
+  await expect(page.getByLabel("目的地", { exact:true })).toHaveValue("Alcobendas / Madrid");
+});
+
 test("shares products, persists company choice, and binds source ids", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("单据类型").selectOption("PI");
