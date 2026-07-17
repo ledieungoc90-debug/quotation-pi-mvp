@@ -50,14 +50,14 @@ test("recognizes pasted WhatsApp customer details and keeps them editable", asyn
   );
   await page.getByRole("button", { name:"识别并填入" }).click();
 
-  await expect(page.getByLabel("联系人")).toHaveValue("José Torres");
-  await expect(page.getByLabel("电话")).toHaveValue("+52 664 586 8672");
-  await expect(page.getByLabel("国家/地区")).toHaveValue("México");
-  await expect(page.getByLabel("目的地")).toHaveValue("Tijuana, Baja California");
+  await expect(page.getByLabel("联系人", { exact:true })).toHaveValue("José Torres");
+  await expect(page.getByLabel("电话", { exact:true })).toHaveValue("+52 664 586 8672");
+  await expect(page.getByLabel("国家/地区", { exact:true })).toHaveValue("México");
+  await expect(page.getByLabel("目的地", { exact:true })).toHaveValue("Tijuana, Baja California");
   await expect(page.getByRole("status")).toContainText("未识别：客户公司");
 
-  await page.getByLabel("联系人").fill("José T.");
-  await expect(page.getByLabel("联系人")).toHaveValue("José T.");
+  await page.getByLabel("联系人", { exact:true }).fill("José T.");
+  await expect(page.getByLabel("联系人", { exact:true })).toHaveValue("José T.");
 });
 
 test("shares products, persists company choice, and binds source ids", async ({ page }) => {
