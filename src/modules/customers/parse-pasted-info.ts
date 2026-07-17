@@ -37,6 +37,16 @@ function compact(value: string) {
   return value.replace(/\s+/g, " ").trim().replace(/^[-,;\s]+|[-,;\s]+$/g, "");
 }
 
+function removeExactDuplicateBlock(value: string) {
+  const normalized = value.trim();
+  if (normalized.length % 2 !== 0) return normalized;
+
+  const midpoint = normalized.length / 2;
+  return normalized.slice(0, midpoint) === normalized.slice(midpoint)
+    ? normalized.slice(0, midpoint)
+    : normalized;
+}
+
 function phoneDigits(value: string) {
   return value.replace(/\D/g, "");
 }
@@ -70,7 +80,7 @@ function addValue(
 }
 
 export function parsePastedCustomerInfo(text: string): ParsedCustomerInfo {
-  const source = text.replace(/\r\n?/g, "\n").trim();
+  const source = removeExactDuplicateBlock(text.replace(/\r\n?/g, "\n"));
   const result: ParsedCustomerInfo = { values: {}, recognized: [] };
   if (!source) return result;
 
@@ -94,11 +104,20 @@ export function parsePastedCustomerInfo(text: string): ParsedCustomerInfo {
 
   const labelledDestination = result.values.destination;
   const mexicoDestination = source.match(/\b(Tijuana)\s+(Baja California)\b/i);
+  const parenthesizedRegionCity = source.match(
+    /^(?:Spain\s*,\s*)?\(([^)]+)\)\s+([\p{L}][\p{L} .'-]*?)(?=\s+(?:CP(?:\s*[:.]|\s)|Postal Code|ZIP)\b)/iu,
+  );
   if (!labelledDestination && mexicoDestination) {
     addValue(
       result,
       "destination",
       `${mexicoDestination[1]}, ${mexicoDestination[2]}`,
+    );
+  } else if (!labelledDestination && parenthesizedRegionCity) {
+    addValue(
+      result,
+      "destination",
+      `${parenthesizedRegionCity[2]}, ${parenthesizedRegionCity[1]}`,
     );
   }
 
@@ -107,13 +126,21 @@ export function parsePastedCustomerInfo(text: string): ParsedCustomerInfo {
     addValue(result, "contact", trailingName);
   }
 
-  if (!result.values.address && /\b(?:colonia|calle|avenida|street|road|CP\s*:|postal)\b/i.test(source)) {
+  if (
+    !result.values.address &&
+    /\b(?:colonia|calle|CP(?:\s*[:.]|\s)|Postal Code|ZIP|avd\.?|avda\.?|avenida|street|st\.|road|rd\.|avenue|ave\.)/iu.test(source)
+  ) {
     let address = source;
     if (phoneCandidate) address = address.replace(phoneCandidate, "");
     if (result.values.contact) {
       address = address.replace(new RegExp(`\\s*[-–—]\\s*${escapeRegExp(result.values.contact)}\\s*$`, "iu"), "");
     }
-    if (country) address = address.replace(country.pattern, "");
+    if (parenthesizedRegionCity) {
+      address = address.replace(parenthesizedRegionCity[0], "");
+    }
+    if (country && !parenthesizedRegionCity) {
+      address = address.replace(country.pattern, "");
+    }
     if (mexicoDestination) address = address.replace(mexicoDestination[0], "");
     addValue(result, "address", address);
   }
