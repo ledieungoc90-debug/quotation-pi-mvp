@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { formatMoney, parseMoney } from "@/lib/money";
+import { PreviewImageEditor } from "./preview-image-editor";
 
 function InlineInput({ label, value, onChange, type = "text", className = "" }: {
   label: string;
@@ -39,7 +40,7 @@ function InlineArea({ label, value, onChange }: {
 export function DocumentPreview(props: { [key: string]: any }) {
   const {
     payload, totals, lines, fees, trade, currency, payment, paymentNote,
-    delivery, notes, bank, onSellerChange, onBuyerChange, onDateChange,
+    delivery, notes, bank, products, onSellerChange, onBuyerChange, onDateChange,
     onValidUntilChange, onTradeChange, onPaymentNoteChange, onDeliveryChange,
     onNotesChange, onBankChange, onFeesChange, onLineChange,
   } = props;
@@ -84,7 +85,17 @@ export function DocumentPreview(props: { [key: string]: any }) {
             <thead><tr><th>Image</th><th>No.</th><th>Description of goods</th><th>Unit <InlineInput label="预览贸易条款" value={trade} onChange={onTradeChange} /> Price {currency}</th><th>Qty</th><th>Total Amount</th></tr></thead>
             <tbody>{lines.map((line: any, index: number) => (
               <tr key={index}>
-                <td>{line.productImageKey ? <Image className="preview-image" width={72} height={72} src={`/product-images?key=${encodeURIComponent(line.productImageKey)}`} alt={line.productCode} /> : <span className="image-placeholder">暂无图片</span>}</td>
+                <td>
+                  <PreviewImageEditor
+                    lineIndex={index}
+                    imageKey={line.productImageKey}
+                    productCode={line.productCode}
+                    products={products}
+                    onChange={(productImageKey) =>
+                      onLineChange(index, { ...line, productImageKey })
+                    }
+                  />
+                </td>
                 <td>{index + 1}</td>
                 <td>
                   <InlineInput label={`预览产品代码 ${index + 1}`} value={line.productCode ?? ""} onChange={(value) => onLineChange(index, { ...line, productCode: value })} />
