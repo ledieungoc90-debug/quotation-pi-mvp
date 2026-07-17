@@ -13,10 +13,20 @@
 
 ## 启动
 
+首次启用账号系统前，在部署目录的 `.env` 中设置初始管理员。密码至少 12 个字符；初始管理员只会在用户表为空时创建，后续密码和权限均在“账号与权限”后台维护。
+
+```dotenv
+INITIAL_ADMIN_NAME=Administrator
+INITIAL_ADMIN_EMAIL=admin@example.com
+INITIAL_ADMIN_PASSWORD=replace-with-a-strong-password
+```
+
 ```powershell
 npm.cmd install
 npm.cmd run build
 $env:INTERNAL_DEPLOYMENT_ACKNOWLEDGED='true'
+$env:INITIAL_ADMIN_EMAIL='admin@example.com'
+$env:INITIAL_ADMIN_PASSWORD='replace-with-a-strong-password'
 npm.cmd run start
 ```
 

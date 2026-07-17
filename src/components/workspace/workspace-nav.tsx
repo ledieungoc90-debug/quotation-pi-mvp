@@ -12,7 +12,7 @@ export const workspaceNavItems: readonly WorkspaceNavItem[] = [
   { label: "产品目录", href: "/settings/products", icon: "products" },
   { label: "客户资料", href: "/#customer", icon: "customers" },
   { label: "公司设置", href: "/settings/companies", icon: "company" },
-  { label: "账号与权限", icon: "permissions", href: undefined, disabled: true },
+  { label: "账号与权限", icon: "permissions", href: "/settings/users" },
 ] as const;
 
 const paths: Record<IconName, React.ReactNode> = {

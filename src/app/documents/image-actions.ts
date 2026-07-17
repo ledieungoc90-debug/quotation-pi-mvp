@@ -3,9 +3,11 @@
 import { resolve } from "node:path";
 import { createPrivateStorage } from "@/lib/storage";
 import { saveDocumentLineImage } from "@/modules/documents/document-line-image";
+import { requirePermission } from "@/modules/auth/session";
 
 export async function uploadDocumentLineImageAction(formData: FormData) {
   try {
+    await requirePermission("DOCUMENTS_EDIT");
     const file = formData.get("image");
     if (!(file instanceof File) || !file.size) {
       return { ok: false as const, error: "请选择产品图片" };

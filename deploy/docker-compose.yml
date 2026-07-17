@@ -10,6 +10,9 @@ services:
       INTERNAL_DEPLOYMENT_ACKNOWLEDGED: "true"
       SQLITE_PATH: /app/data/app.db
       PRIVATE_STORAGE_DIR: /app/data/files
+      INITIAL_ADMIN_NAME: ${INITIAL_ADMIN_NAME:-Administrator}
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:?Set INITIAL_ADMIN_EMAIL in deploy/.env}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:?Set INITIAL_ADMIN_PASSWORD in deploy/.env}
     ports:
       - "127.0.0.1:3010:3000"
     volumes:

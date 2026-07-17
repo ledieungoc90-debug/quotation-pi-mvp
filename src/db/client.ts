@@ -26,6 +26,9 @@ export function migrate() {
     CREATE TABLE IF NOT EXISTS settings_defaults (id TEXT PRIMARY KEY, currency TEXT NOT NULL, trade_term TEXT NOT NULL, valid_days INTEGER NOT NULL, delivery TEXT, notes TEXT, updated_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS documents (id TEXT PRIMARY KEY, number TEXT NOT NULL UNIQUE, type TEXT NOT NULL, status TEXT NOT NULL, customer_id TEXT, buyer_company TEXT NOT NULL, currency TEXT NOT NULL, total_minor INTEGER NOT NULL, snapshot_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS document_versions (id TEXT PRIMARY KEY, document_id TEXT NOT NULL, version INTEGER NOT NULL, snapshot_json TEXT NOT NULL, excel_key TEXT NOT NULL, pdf_key TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'READY', UNIQUE(document_id, version));
+    CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, role TEXT NOT NULL, permissions_json TEXT NOT NULL, active INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at TEXT NOT NULL, created_at TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions(user_id);
   `);
   const addColumn=(table:string,column:string,definition:string)=>{const columns=sqlite.prepare(`PRAGMA table_info(${table})`).all() as Array<{name:string}>;if(!columns.some((item)=>item.name===column)){try{sqlite.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);}catch(error){if(!(error instanceof Error&&error.message.includes("duplicate column name")))throw error;}}};
   addColumn("payment_terms","company_id","TEXT");

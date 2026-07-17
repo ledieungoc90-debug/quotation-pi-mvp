@@ -19,7 +19,7 @@ afterAll(() => {
 function runBootstrap() {
   return spawnSync(process.execPath, [tsxCli, scriptPath], {
     cwd: resolve("."),
-    env: { ...process.env, SQLITE_PATH: databasePath },
+    env: { ...process.env, SQLITE_PATH: databasePath, INITIAL_ADMIN_NAME:"Test Admin", INITIAL_ADMIN_EMAIL:"admin@example.com", INITIAL_ADMIN_PASSWORD:"test-password-123" },
     encoding: "utf8",
   });
 }
@@ -31,6 +31,7 @@ it("runs the real production bootstrap repeatedly without rewriting company stat
   const database = new Database(databasePath);
   const before = database.prepare("SELECT id,internal_name,updated_at,is_default,active FROM company_profiles ORDER BY internal_name").all();
   expect(before).toHaveLength(2);
+  expect(database.prepare("SELECT email,role,active FROM users").get()).toEqual({ email:"admin@example.com", role:"ADMIN", active:1 });
 
   const second = runBootstrap();
   expect(second.status, second.stderr).toBe(0);

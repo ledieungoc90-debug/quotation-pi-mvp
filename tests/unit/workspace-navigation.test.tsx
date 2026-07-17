@@ -13,16 +13,16 @@ it("defines the workspace navigation in the required order", () => {
   ]);
 });
 
-it("maps workspace entries to routes and keeps account permissions disabled", () => {
+it("maps workspace entries to routes including account permissions", () => {
   expect(workspaceNavItems.map((item) => item.href)).toEqual([
     "/",
     "/documents",
     "/settings/products",
     "/#customer",
     "/settings/companies",
-    undefined,
+    "/settings/users",
   ]);
-  expect(workspaceNavItems.find((item) => item.label === "账号与权限")?.disabled).toBe(true);
+  expect(workspaceNavItems.find((item) => item.label === "账号与权限")?.disabled).not.toBe(true);
 });
 
 it("renders every navigation icon as a consistent 20px stroke svg", () => {
