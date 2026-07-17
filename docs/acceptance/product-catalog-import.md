@@ -60,6 +60,17 @@
 
 - 部署提交：`d8d3c2b76430fa161142b41d803d203b5b1ee056`。
 - 部署前备份：`/opt/quotation-pi/backups/pre-draft-recovery-20260717155855.tar.gz`，大小 3,497,793 bytes，已验证为非空归档。
+
+## 2026-07-17 邮箱宽松校验修复
+
+- 部署提交：`e5dd42d`。
+- 本地检查：ESLint、TypeScript、生产构建全部通过；Vitest 33 个文件、107 项测试通过；Playwright 29 项通过、2 项按既有环境条件跳过。
+- 部署包 SHA-256：`94f9961f00f234b92c309180367ebc51fcfeed4603ffa754eb2f876190b6d1f5`，服务器校验通过。
+- 部署前备份：`/opt/quotation-pi/backups/pre-email-fix-20260717180819.tar.gz`，大小 3,499,810 bytes，已验证为非空归档。
+- 上线后 `/health` 返回 `{"status":"ok"}`，`quotation-pi-app` 状态为 `running/healthy`。
+- 数据保持不变：有效产品 88、公司主体 2、历史单据 8。
+- Caddy、两套 Directus 和两套 PostgreSQL 的运行时长未重置，仅重建 PI 应用容器。
+- 生产页面已验证：非标准邮箱 `11@22` 显示黄色提示“邮箱格式可能不正确，请检查”，页面不再显示原始 Zod 校验信息；为保留用户当前未保存草稿，未在生产页面代替用户点击保存。宽松保存与刷新恢复由自动化测试覆盖。
 - 上传代码包 SHA-256：`61a6edc745deda15dcb8458f06fb4653e1c3997520305b5da9c5e138f8991224`，服务器校验通过。
 - 本地质量门：Vitest 32 个文件、102 项测试通过；ESLint、TypeScript、Next.js 正式构建通过；Playwright 29 项通过、2 项因未提供真实 PDF 路径按预期跳过。
 - 生产 Chrome 恢复验收：填写客户 `DRAFT-RECOVERY-SMOKE-20260717`、地址、A-001、数量 3、单价 12.50 后刷新，全部字段和金额预览恢复；控制台无错误。
