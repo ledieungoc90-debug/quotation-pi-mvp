@@ -162,47 +162,50 @@ export function DocumentEditor({
   const draftKey = localDraftKey(documentId);
 
   useEffect(() => {
-    const draft = loadLocalDraft(window.localStorage, draftKey) as any;
-    if (draft) {
-      if (draft.type === "PI" || draft.type === "QUOTATION") {
-        setType(draft.type);
+    const timer = window.setTimeout(() => {
+      const draft = loadLocalDraft(window.localStorage, draftKey) as any;
+      if (draft) {
+        if (draft.type === "PI" || draft.type === "QUOTATION") {
+          setType(draft.type);
+        }
+        if (typeof draft.sourceCompanyId === "string") {
+          setCompanyId(draft.sourceCompanyId);
+        }
+        if (draft.seller) setSeller(draft.seller);
+        if (draft.buyer) setBuyer(draft.buyer);
+        if (Array.isArray(draft.lines)) {
+          setLines(
+            draft.lines.map((line: any) => ({
+              ...line,
+              price: formatMoney(line.unitPriceMinor ?? 0),
+            })),
+          );
+        }
+        setFees({
+          freight: formatMoney(draft.freightMinor ?? 0),
+          other: formatMoney(draft.otherFeesMinor ?? 0),
+          discount: formatMoney(draft.discountMinor ?? 0),
+        });
+        if (typeof draft.currency === "string") setCurrency(draft.currency);
+        if (typeof draft.tradeTerm === "string") setTrade(draft.tradeTerm);
+        setPaymentId(draft.sourcePaymentId ?? "");
+        if (typeof draft.paymentTerm === "string") setPayment(draft.paymentTerm);
+        if (typeof draft.paymentNote === "string") {
+          setPaymentNote(draft.paymentNote);
+        }
+        if (typeof draft.delivery === "string") setDelivery(draft.delivery);
+        if (typeof draft.validUntil === "string") {
+          setValidUntil(draft.validUntil);
+        }
+        if (typeof draft.notes === "string") setNotes(draft.notes);
+        setShowBank(Boolean(draft.showBank));
+        setBankId(draft.sourceBankId ?? "");
+        setBank(draft.bank ?? null);
+        setDirty(true);
       }
-      if (typeof draft.sourceCompanyId === "string") {
-        setCompanyId(draft.sourceCompanyId);
-      }
-      if (draft.seller) setSeller(draft.seller);
-      if (draft.buyer) setBuyer(draft.buyer);
-      if (Array.isArray(draft.lines)) {
-        setLines(
-          draft.lines.map((line: any) => ({
-            ...line,
-            price: formatMoney(line.unitPriceMinor ?? 0),
-          })),
-        );
-      }
-      setFees({
-        freight: formatMoney(draft.freightMinor ?? 0),
-        other: formatMoney(draft.otherFeesMinor ?? 0),
-        discount: formatMoney(draft.discountMinor ?? 0),
-      });
-      if (typeof draft.currency === "string") setCurrency(draft.currency);
-      if (typeof draft.tradeTerm === "string") setTrade(draft.tradeTerm);
-      setPaymentId(draft.sourcePaymentId ?? "");
-      if (typeof draft.paymentTerm === "string") setPayment(draft.paymentTerm);
-      if (typeof draft.paymentNote === "string") {
-        setPaymentNote(draft.paymentNote);
-      }
-      if (typeof draft.delivery === "string") setDelivery(draft.delivery);
-      if (typeof draft.validUntil === "string") {
-        setValidUntil(draft.validUntil);
-      }
-      if (typeof draft.notes === "string") setNotes(draft.notes);
-      setShowBank(Boolean(draft.showBank));
-      setBankId(draft.sourceBankId ?? "");
-      setBank(draft.bank ?? null);
-      setDirty(true);
-    }
-    setStorageReady(true);
+      setStorageReady(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [draftKey]);
 
   useEffect(() => {
