@@ -29,20 +29,20 @@ test("completes the customer-first AI workspace journey", async ({ page }) => {
   expect(await customer.evaluate((node) => Boolean(node.compareDocumentPosition(document.querySelector("#product")!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
 
   await page.getByLabel("单据类型").selectOption("PI");
-  await page.getByLabel("客户公司").fill("Buyer Ltd.");
+  await page.getByLabel("客户公司", { exact:true }).fill("Buyer Ltd.");
   await page.getByLabel("地址", { exact:true }).fill("London");
   await selectSharedProduct(page, "A-001");
   await page.getByLabel("单价", { exact:true }).fill("12.50");
   await expect(page.getByRole("heading", { name:"PI 实时预览" })).toBeVisible();
-  await expect(page.getByText("Buyer Ltd.", { exact:false })).toBeVisible();
-  await expect(page.getByText("A-001", { exact:false })).toBeVisible();
+  await expect(page.getByLabel("预览客户公司")).toHaveValue("Buyer Ltd.");
+  await expect(page.getByLabel("预览产品代码 1")).toHaveValue("A-001");
   await page.getByRole("button", { name:"保存草稿" }).click();
   await expect(page).toHaveURL(/\/documents\/[a-f0-9-]+$/);
 });
 
 test("recognizes pasted WhatsApp customer details and keeps them editable", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByLabel("贸易条款")).toHaveValue("EXW");
+  await expect(page.getByLabel("贸易条款", { exact:true })).toHaveValue("EXW");
 
   await page.getByRole("button", { name:"粘贴客户信息" }).click();
   await page.getByLabel("客户信息原文").fill(
@@ -82,19 +82,19 @@ test("recognizes a repeated Spanish address locally and keeps it editable", asyn
 test("restores every unsaved field after reload and clears it after save", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("单据类型").selectOption("PI");
-  await page.getByLabel("客户公司").fill("Reload Buyer");
+  await page.getByLabel("客户公司", { exact:true }).fill("Reload Buyer");
   await page.getByLabel("地址", { exact:true }).fill("Madrid");
   await selectSharedProduct(page, "A-001");
   await page.getByLabel("单价", { exact:true }).fill("12.50");
   await page.getByLabel("数量", { exact:true }).fill("3");
-  await page.getByLabel("贸易条款").fill("EXW");
+  await page.getByLabel("贸易条款", { exact:true }).fill("EXW");
   await expect.poll(() =>
     page.evaluate(() => localStorage.getItem("quotation-pi:draft:new")),
   ).not.toBeNull();
 
   await page.reload();
 
-  await expect(page.getByLabel("客户公司")).toHaveValue("Reload Buyer");
+  await expect(page.getByLabel("客户公司", { exact:true })).toHaveValue("Reload Buyer");
   await expect(page.getByLabel("地址", { exact:true })).toHaveValue("Madrid");
   await expect(page.getByRole("row", { name:/A-001/ })).toBeVisible();
   await expect(page.getByLabel("单价", { exact:true })).toHaveValue("12.50");
@@ -104,6 +104,37 @@ test("restores every unsaved field after reload and clears it after save", async
   expect(
     await page.evaluate(() => localStorage.getItem("quotation-pi:draft:new")),
   ).toBeNull();
+});
+
+test("edits, restores, and saves a quotation from its preview", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("预览客户公司").fill("Preview E2E Buyer");
+  await page.getByLabel("预览客户地址").fill("Madrid");
+  await selectSharedProduct(page, "A-001");
+  await page.getByLabel("预览产品名称 1").fill("Custom preview cap");
+  await page.getByLabel("预览数量 1").fill("3");
+  await page.getByLabel("预览单价 1").fill("12.50");
+  await page.getByLabel("预览运费").fill("5.00");
+  await page.getByLabel("预览付款说明").fill("100% before shipment");
+
+  await expect(page.getByLabel("客户公司", { exact:true })).toHaveValue("Preview E2E Buyer");
+  await expect(page.getByLabel("产品名称", { exact:true })).toHaveValue("Custom preview cap");
+  await expect(page.getByText("TOTAL AMOUNT (USD): 42.50")).toBeVisible();
+  await expect(page.getByRole("button", { name: "修改产品图片 1" })).toBeVisible();
+
+  await expect.poll(() =>
+    page.evaluate(() => localStorage.getItem("quotation-pi:draft:new")),
+  ).not.toBeNull();
+  await page.reload();
+  await expect(page.getByLabel("预览客户公司")).toHaveValue("Preview E2E Buyer");
+  await expect(page.getByLabel("预览产品名称 1")).toHaveValue("Custom preview cap");
+  await page.getByRole("button", { name: "保存草稿" }).click();
+  await expect(page).toHaveURL(/\/documents\/[a-f0-9-]+$/);
+  await expect(page.getByText("Preview E2E Buyer")).toBeVisible();
+  await page.getByRole("link", { name: "继续编辑" }).click();
+  await expect(page.getByLabel("预览产品名称 1")).toHaveValue(
+    "Custom preview cap",
+  );
 });
 
 test("shares products, persists company choice, and binds source ids", async ({ page }) => {
@@ -121,7 +152,7 @@ test("shares products, persists company choice, and binds source ids", async ({ 
   const panvetorId = await switcher.inputValue();
   await expect(page.getByLabel("开票/报价公司")).toHaveValue(panvetorId);
   await page.getByLabel("单据类型").selectOption("PI");
-  await page.getByLabel("客户公司").fill("Panvetor Buyer Ltd.");
+  await page.getByLabel("客户公司", { exact:true }).fill("Panvetor Buyer Ltd.");
   await page.getByLabel("地址", { exact:true }).fill("Shenzhen");
   await expect(page.getByText("公司资料待完善")).toBeVisible();
   await expect(page.getByRole("button", { name:"保存草稿" })).toBeEnabled();
@@ -153,6 +184,6 @@ test("shares products, persists company choice, and binds source ids", async ({ 
   await expect(page.locator('select[aria-label="当前公司"]:visible')).toHaveValue(panvetorId);
   await expect(page.getByLabel("开票/报价公司")).toHaveValue(panvetorId);
   await expect(page.locator('#customer-list option[value="Panvetor Buyer Ltd."]')).toHaveCount(1);
-  await page.getByLabel("客户公司").fill("Panvetor Buyer Ltd.");
+  await page.getByLabel("客户公司", { exact:true }).fill("Panvetor Buyer Ltd.");
   await expect(page.getByLabel("地址", { exact:true })).toHaveValue("Shenzhen");
 });

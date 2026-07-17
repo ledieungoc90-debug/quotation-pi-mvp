@@ -18,6 +18,21 @@ for (const width of widths) {
   });
 }
 
+for (const width of [375, 1024]) {
+  test(`editable preview stays within ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await page.getByLabel("预览客户公司").focus();
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+  });
+}
+
 test("desktop keeps navigation visible and preview sticky", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -84,7 +99,7 @@ test("workspace controls have touch targets and visible keyboard focus", async (
 test("product picker is an accessible dismissible dialog", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto("/");
-  await page.getByLabel("客户公司").fill("Keyboard Buyer");
+  await page.getByLabel("客户公司", { exact:true }).fill("Keyboard Buyer");
   await page.getByLabel("地址", { exact: true }).fill("Keyboard Street");
   const trigger = page.getByRole("button", { name: "从产品库选择" });
   await trigger.click();
@@ -124,7 +139,7 @@ test("selected product and long content stay within the mobile viewport", async 
   await page.getByRole("button", { name: "从产品库选择" }).click();
   await page.getByPlaceholder("搜索产品代码或名称").fill("A-001");
   await page.getByRole("button", { name: /A-001/ }).click();
-  await page.getByLabel("产品名称").fill("Very long product description ".repeat(12));
+  await page.getByLabel("产品名称", { exact:true }).fill("Very long product description ".repeat(12));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
 
