@@ -27,6 +27,7 @@ label { display:grid; gap:6px; color:#48536a; font-size:13px; }
 input,textarea,select { width:100%; padding:10px 12px; border:1px solid #cfd5df; border-radius:8px; font:inherit; }
 textarea { min-height:80px; resize:vertical; }
 .customer-paste{display:grid;gap:10px;margin-bottom:18px}.customer-paste>.secondary{justify-self:start}.customer-paste-panel{display:grid;gap:10px;padding:14px;border:1px solid #dbe3ec;border-radius:10px;background:#f8fafc}.customer-paste-actions{display:flex;flex-wrap:wrap;gap:10px}.recognition-status{min-height:20px;margin:0;color:#475569;font-size:14px}
+.field-warning{display:block;margin-top:6px;color:#a16207;font-size:13px}
 button { padding:11px 16px; border:0; border-radius:8px; background:#176b5b; color:#fff; font-weight:700; cursor:pointer; }
 ul { padding-left:20px; }
 @media (max-width: 800px) { .settings-grid,.form-grid { grid-template-columns:1fr; } }

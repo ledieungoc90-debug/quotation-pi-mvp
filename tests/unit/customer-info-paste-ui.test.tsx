@@ -82,3 +82,36 @@ it("keeps recognized fields manually editable", () => {
   });
   expect(screen.getByLabelText("联系人")).toHaveProperty("value", "José T.");
 });
+
+it("warns about non-standard email without blocking editing", () => {
+  function ControlledCustomerSection() {
+    const [buyer, setBuyer] = useState({
+      company: "Buyer",
+      address: "London",
+      email: "11",
+    });
+    return <CustomerSection buyer={buyer} customers={[]} onChange={setBuyer} />;
+  }
+
+  render(<ControlledCustomerSection />);
+
+  expect(screen.getByText("邮箱格式可能不正确，请检查")).toBeTruthy();
+  expect(screen.getByLabelText("邮箱").getAttribute("type")).toBeNull();
+
+  fireEvent.change(screen.getByLabelText("邮箱"), {
+    target: { value: "buyer@example.com" },
+  });
+  expect(screen.queryByText("邮箱格式可能不正确，请检查")).toBeNull();
+});
+
+it("does not warn for an empty email", () => {
+  render(
+    <CustomerSection
+      buyer={{ company: "Buyer", address: "London", email: "" }}
+      customers={[]}
+      onChange={vi.fn()}
+    />,
+  );
+
+  expect(screen.queryByText("邮箱格式可能不正确，请检查")).toBeNull();
+});

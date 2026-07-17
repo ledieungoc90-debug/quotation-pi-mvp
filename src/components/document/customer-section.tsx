@@ -7,6 +7,7 @@ import {
   parsePastedCustomerInfo,
   type CustomerPasteField,
 } from "@/modules/customers/parse-pasted-info";
+import { isLikelyEmail } from "@/modules/customers/email-format";
 
 const fieldLabels: Record<CustomerPasteField, string> = {
   company: "客户公司",
@@ -108,6 +109,7 @@ export function CustomerSection({
           <label key={key}>
             {fieldLabels[key]}
             <input
+              aria-label={fieldLabels[key]}
               list={key === "company" ? "customer-list" : undefined}
               value={buyer[key] ?? ""}
               onChange={(event) => {
@@ -132,6 +134,11 @@ export function CustomerSection({
               }}
               required={key === "company" || key === "address"}
             />
+            {key === "email" && !isLikelyEmail(buyer.email ?? "") ? (
+              <span className="field-warning" role="status">
+                邮箱格式可能不正确，请检查
+              </span>
+            ) : null}
           </label>
         ))}
         <datalist id="customer-list">
